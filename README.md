@@ -268,7 +268,7 @@ rounded helm console with a steering wheel and throttle. Kai sits on the stern s
 
 ## Coquerel's sifaka (realistic rigged creature)
 
-**Download for Unreal:** [`dist/Sifaka_Unreal.zip`](dist/Sifaka_Unreal.zip). Setup steps are in `sifaka/IMPORT_GUIDE.md`.
+**Download for Unreal:** [`dist/Sifaka_Unreal.zip`](dist/Sifaka_Unreal.zip). Setup steps are in `sifaka/IMPORT_GUIDE.md`. To hand the asset to someone else, start with [`sifaka/README_Sifaka_Handoff.md`](sifaka/README_Sifaka_Handoff.md).
 
 ![Sifaka clinging to a trunk](sifaka/Preview_Reference_Pose.png)
 
