@@ -274,12 +274,17 @@ rounded helm console with a steering wheel and throttle. Kai sits on the stern s
 
 A realistic lemur matched to a reference photo: 94% quad skin, about 11,300 fur cards groomed along the coat, a 4K colour map with strands painted along the fur direction, 115 bones (fingers, toes, tail, ears, jaw, eyelids), an IK control rig in Blender, and four levels of detail from 89,636 to 4,584 triangles.
 
+![Idle and leap](sifaka/Sifaka_Anims.gif)
+
+Two clips at 30 fps: `AN_Sifaka_Idle` (8 s loop) and `AN_Sifaka_Leap` (2.6 s, 132 cm of root motion). Planted feet do not slide, the flight follows a true parabola, and the tail is a spring simulation; measurements are in `sifaka/anim_report.json`. `sifaka/Sifaka_Anims.blend` holds both as editable actions.
+
 | Script | What it does |
 |---|---|
 | `tools/sifaka_geometry.py` | Anatomy, skeleton, fur direction and length, markings |
 | `tools/sifaka_textures.py` | Colours, fur strands, fur-card atlas, eye |
 | `tools/build_sifaka.py` | Runs in stages: `region:body`, `region:head`, `region:hand`, `region:foot`, `assemble`, `bake`, `cards`, `rig` |
 | `tools/sifaka_pose.py`, `tools/render_sifaka.py` | Test poses and renders |
+| `tools/make_sifaka_anims.py` | Authors, checks, renders and exports the idle and the leap |
 | `tools/verify_sifaka.py`, `tools/package_sifaka_unreal.py` | File checks and the zip |
 
 ## Crab (rigged enemy)

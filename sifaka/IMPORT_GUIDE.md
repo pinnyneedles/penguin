@@ -10,9 +10,10 @@ A realistic, fully rigged Coquerel's sifaka built to match a reference photo: wh
 |---|---|
 | `Content/Meshes` | `SK_Sifaka.fbx` and three lighter levels of detail |
 | `Content/Textures` | Skin colour (4K), normal and ORM (2K), fur cards (2K with alpha), eye (1K) |
-| `Reference` | Bone list, statistics, check report |
-| `Previews` | Renders |
-| `Source_Blender` | `Sifaka.blend` with the posing controls |
+| `Content/Animations` | `AN_Sifaka_Idle.fbx` and `AN_Sifaka_Leap.fbx` |
+| `Reference` | Bone list, statistics, check reports |
+| `Previews` | Renders and a video of both clips |
+| `Source_Blender` | `Sifaka.blend` with the posing controls and both clips as actions |
 
 | Level | Triangles | Suggested screen size |
 |---|---|---|
@@ -73,6 +74,37 @@ The body uses the Unreal Mannequin's bone names where the anatomy matches, so th
 
 These angles are in Blender's axes. In Unreal, check the direction in the skeleton editor and flip the sign if a lid opens instead of closing.
 
+## Step 5: The animations
+
+Import both files from `Content/Animations` after the mesh.
+
+1. In the import dialog, turn on **Import Only Animations** (older dialog: **Import Mesh** off, **Import Animations** on) and pick the skeleton that `SK_Sifaka` created. Use the same scale and axis settings as the mesh, and keep the full source or exported time.
+2. You get two Animation Sequences at 30 fps:
+
+| Sequence | Length | Loops | What happens |
+|---|---|---|---|
+| `AN_Sifaka_Idle` | 8.0 s (frames 0–240) | yes | Breathing, weight shifts from foot to foot, a look to its left, a sniff, a look up to its right, blinks, ear flicks, a hand drifting up to the chest, tail sway |
+| `AN_Sifaka_Leap` | 2.6 s (frames 0–78) | no | Crouch with arms swept back, push-off, arms overhead in the air, feet-first landing and settle |
+
+3. **Idle:** tick **Loop** where you play it. The first and last frames are identical, so there is no pop.
+4. **Leap:** open the sequence and turn on **Enable Root Motion** (Asset Details → Root Motion). It carries the character **132 cm** forward. In the Animation Blueprint, set **Root Motion Mode** to *Root Motion from Everything*, or play the clip as a montage.
+5. **Check:** the feet stay fixed to the ground in both clips, and the leap ends 132 cm ahead of where it began.
+
+Useful frames in the leap, for sounds, effects or gameplay:
+
+| Frame | Time | Event |
+|---|---|---|
+| 19 | 0.63 s | Deepest crouch |
+| 25 | 0.83 s | Feet leave the ground |
+| 34 | 1.13 s | Highest point |
+| 43 | 1.43 s | Feet touch down |
+| 47 | 1.57 s | Lowest point of the landing |
+
+- Both clips begin and end in nearly the same stance, so a 0.15 s blend between them is enough.
+- The jump rises inside the `pelvis`; `root` stays on the ground. The capsule therefore slides forward and does not lift. To clear a gap or a ledge, switch the character to **Flying** movement from frame 25 to 43.
+- For a longer or shorter jump, use **Motion Warping** on the root between frames 20 and 43.
+- If you add physics to the tail (Step 4), it replaces the tail motion in the clips.
+
 ## Animating in Blender
 
 Open `Source_Blender/Sifaka.blend`, select the armature and enter Pose Mode. The pink `CTRL_` bones do the work:
@@ -86,4 +118,6 @@ Open `Source_Blender/Sifaka.blend`, select the armature and enter Pose Mode. The
 | `CTRL_look` | Where the eyes look |
 | `blink_l`, `blink_r`, `jaw_open` | Sliders in the armature's Object Properties → Custom Properties |
 
-Export with **Only Deform Bones** on and **Add Leaf Bones** off. No animation clips are included yet.
+Both clips are in the file as actions on these controls: pick `AN_Sifaka_Idle` or `AN_Sifaka_Leap` in the Action Editor to play or edit them. Every moving channel has a key on every frame. To pose from scratch, unlink the action and clear the pose.
+
+To export a clip of your own, first bake it onto the skeleton (**Pose → Animation → Bake Action**, with Visual Keying on), then export the armature alone with **Add Leaf Bones** off and **Only Deform Bones** off. Delete the `CTRL_` bones from the exported copy, or Unreal will add them to the skeleton.

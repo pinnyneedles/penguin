@@ -1,0 +1,150 @@
+{
+ "AN_Sifaka_Idle": {
+  "frames": 240,
+  "seconds": 8.0,
+  "loop": true,
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "foot_slide_cm": 0.0,
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 0.0079,
+  "sharpest_joint_changes_deg": [
+   [
+    19.8,
+    "ear_r",
+    154,
+    19.8
+   ],
+   [
+    19.8,
+    "ear_l",
+    60,
+    19.8
+   ],
+   [
+    6.5,
+    "eye_l",
+    62,
+    7.9
+   ],
+   [
+    6.4,
+    "eye_r",
+    60,
+    7.2
+   ],
+   [
+    3.8,
+    "nose",
+    114,
+    2.5
+   ],
+   [
+    0.7,
+    "neck_02",
+    123,
+    2.0
+   ],
+   [
+    0.7,
+    "neck_01",
+    123,
+    2.0
+   ],
+   [
+    0.6,
+    "ring_03_r",
+    175,
+    2.2
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.31,
+   60
+  ],
+  "deepest_clip_cm": {}
+ },
+ "AN_Sifaka_Leap": {
+  "frames": 78,
+  "seconds": 2.6,
+  "loop": false,
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "foot_slide_cm": 0.0001,
+  "sharpest_joint_changes_deg": [
+   [
+    39.0,
+    "calf_r",
+    43,
+    49.3
+   ],
+   [
+    39.0,
+    "calf_l",
+    43,
+    49.3
+   ],
+   [
+    28.7,
+    "lowerarm_l",
+    21,
+    14.5
+   ],
+   [
+    26.1,
+    "lowerarm_r",
+    22,
+    15.6
+   ],
+   [
+    25.6,
+    "ball_r",
+    25,
+    24.7
+   ],
+   [
+    25.6,
+    "ball_l",
+    25,
+    24.7
+   ],
+   [
+    25.0,
+    "foot_r",
+    43,
+    27.9
+   ],
+   [
+    25.0,
+    "foot_l",
+    43,
+    27.9
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.67,
+   17
+  ],
+  "ground_gap_cm": [
+   0.17,
+   0.11
+  ],
+  "deepest_clip_cm": {
+   "arm_l": [
+    0.26,
+    22
+   ]
+  },
+  "root_motion_cm": 132.0,
+  "takeoff_frame": 25,
+  "landing_frame": 43
+ }
+}

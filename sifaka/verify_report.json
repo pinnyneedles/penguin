@@ -53,6 +53,26 @@
     "M_Sifaka_Eye"
    ]
   },
+  "AN_Sifaka_Idle": {
+   "bones": 115,
+   "frames": 240,
+   "fps": 30,
+   "seconds": 8.0,
+   "foot_slide_cm": 0.0,
+   "start_end_gap_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0004
+  },
+  "AN_Sifaka_Leap": {
+   "bones": 115,
+   "frames": 78,
+   "fps": 30,
+   "seconds": 2.6,
+   "foot_slide_cm": 0.0001,
+   "start_end_gap_cm": 0.0001,
+   "root_travel_cm": 132.0,
+   "max_error_vs_source_cm": 0.0005
+  },
   "T_Sifaka_Body_BaseColor": [
    4096,
    4096
