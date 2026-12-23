@@ -364,12 +364,12 @@ def pictures(name, path, view, frames, size, spp, fur, sheet):
     ck = nt.nodes.new("ShaderNodeTexChecker"); ck.inputs["Scale"].default_value = 1 / 20; tc = nt.nodes.new("ShaderNodeTexCoord"); va = nt.nodes.new("ShaderNodeVectorMath"); va.inputs[1].default_value = (0, 0, 10); nt.links.new(tc.outputs["Object"], va.inputs[0]); nt.links.new(va.outputs[0], ck.inputs["Vector"]); ck.inputs["Color1"].default_value, ck.inputs["Color2"].default_value = (.26, .32, .24, 1), (.30, .365, .275, 1); nt.links.new(ck.outputs[0], b.inputs[0]); me.materials.append(m)
     sub = nt.nodes.new("ShaderNodeVectorMath"); sub.operation = "DISTANCE"; sub.inputs[1].default_value = (0, -60, 0); nt.links.new(tc.outputs["Object"], sub.inputs[0]); mr = nt.nodes.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"; mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 130, 480
     nt.links.new(sub.outputs["Value"], mr.inputs["Value"]); mx = nt.nodes.new("ShaderNodeMixShader"); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); nt.links.new(mr.outputs[0], mx.inputs[0]); nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes["Material Output"].inputs["Surface"])      # the ground fades into the sky
-    ims = []; P = rig.pose.bones; width = dict(idle=dict(face=19).get(view, 74), leap=dict(side=250, follow=120, face=30).get(view, 120))[name]
+    ims = []; P = rig.pose.bones; width = dict(idle=dict(face=19).get(view, 74), leap=dict(side=250, follow=132, face=30).get(view, 132))[name]
     for t in frames:
         for n, Mb in ctrl[t].items(): P[n].matrix_basis = Mb
         for k, v in (("blink_l", props[t][0]), ("blink_r", props[t][0]), ("jaw_open", props[t][1])): rig[k] = float(v)
         rig.update_tag(); SP.upd(); st = state(t % N if loop else t); ry_ = float(st["root"][1])
-        tgt = (0, 8, 33) if name == "idle" else (0, -DIST / 2 + 14, 58) if view == "side" else (0, ry_ + 10, 54)
+        tgt = (0, 8, 33) if name == "idle" else (0, -DIST / 2 + 14, 58) if view == "side" else (0, ry_ + 10, 59)
         if view == "face": tgt = np.array(P["head"].matrix @ rig.data.bones["head"].matrix_local.inverted() @ Vector((0, -2, 60.5))) if name == "leap" else (0, -2, 60)
         q = path + "_.png" if sheet else os.path.join(path, f"{t:04d}.png"); SP.shoot(cam, CAMS[view], tgt, width, q)
         if sheet: im = Image.open(q).convert("RGB"); ImageDraw.Draw(im).text((6, 4), str(t), fill=(20, 20, 20)); ims.append(im)
