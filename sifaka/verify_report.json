@@ -94,22 +94,22 @@
   },
   "AN_Sifaka_Quad_Run": {
    "bones": 115,
-   "frames": 15,
+   "frames": 14,
    "fps": 30,
-   "seconds": 0.5,
-   "contact_slide_cm": 0.0001,
+   "seconds": 0.47,
+   "contact_slide_cm": 0.0003,
    "loop_seam_cm": 0.0,
    "root_travel_cm": 0.0,
-   "max_error_vs_source_cm": 0.0004
+   "max_error_vs_source_cm": 0.0002
   },
   "AN_Sifaka_Stand_To_Quad": {
    "bones": 115,
    "frames": 26,
    "fps": 30,
    "seconds": 0.87,
-   "contact_slide_cm": 0.0002,
+   "contact_slide_cm": 0.0005,
    "root_travel_cm": 0.0,
-   "max_error_vs_source_cm": 0.0004
+   "max_error_vs_source_cm": 0.0003
   },
   "AN_Sifaka_Quad_To_Stand": {
    "bones": 115,
@@ -118,7 +118,7 @@
    "seconds": 0.87,
    "contact_slide_cm": 0.0001,
    "root_travel_cm": 0.0,
-   "max_error_vs_source_cm": 0.0003
+   "max_error_vs_source_cm": 0.0004
   },
   "AN_Sifaka_Hop_Left": {
    "bones": 115,
@@ -145,7 +145,7 @@
    "frames": 180,
    "fps": 30,
    "seconds": 6.0,
-   "contact_slide_cm": 0.0017,
+   "contact_slide_cm": 0.0018,
    "loop_seam_cm": 0.0,
    "root_travel_cm": 0.0,
    "max_error_vs_source_cm": 0.0001
@@ -155,10 +155,10 @@
    "frames": 26,
    "fps": 30,
    "seconds": 0.87,
-   "contact_slide_cm": 0.0019,
+   "contact_slide_cm": 0.0021,
    "loop_seam_cm": 0.0,
    "root_travel_cm": 0.0,
-   "max_error_vs_source_cm": 0.0001
+   "max_error_vs_source_cm": 0.0002
   },
   "AN_Sifaka_Jump_Start": {
    "bones": 115,
@@ -167,7 +167,7 @@
    "seconds": 0.67,
    "contact_slide_cm": 0.0,
    "root_travel_cm": 0.0,
-   "max_error_vs_source_cm": 0.0004
+   "max_error_vs_source_cm": 0.0005
   },
   "AN_Sifaka_Jump_Fall": {
    "bones": 115,

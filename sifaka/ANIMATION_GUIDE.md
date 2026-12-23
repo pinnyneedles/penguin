@@ -77,7 +77,7 @@ For a fixed cinematic jump use `AN_Sifaka_Leap` with **Enable Root Motion** on. 
 | Clip | Left foot | Right foot | Left hand | Right hand |
 |---|---|---|---|---|
 | Quad_Walk | frame 0 | 14 | 21 | 7 |
-| Quad_Run | 0 | 2 | 8 | 9 |
+| Quad_Run | 0 | 2 | 7 | 9 |
 | Hop_Left | 3 | 0 | | |
 | Hop_Right | 0 | 3 | | |
 | Climb_Up | 15 | 2 | 0 | 13 |

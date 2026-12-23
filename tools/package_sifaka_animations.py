@@ -14,7 +14,7 @@ shutil.rmtree(PKG, ignore_errors=True)
 for d in ("Content/Animations", "Reference", "Previews", "Source_Blender"): os.makedirs(os.path.join(PKG, d))
 cp = lambda f, d: shutil.copy2(os.path.join(SRC, f), os.path.join(PKG, d))
 for name in plan: cp(name + ".fbx", "Content/Animations")
-cp("Sifaka_Moves.mp4", "Previews"); cp("Sifaka_Anims.mp4", "Previews"); cp("anim_report.json", "Reference"); cp("verify_report.json", "Reference")
+cp("Sifaka_Moves.mp4", "Previews"); cp("anim_report.json", "Reference"); cp("verify_report.json", "Reference")
 os.makedirs(os.path.join(PKG, "Source_Blender", "Textures"))
 for f in sorted(os.listdir(os.path.join(SRC, "Textures"))): im = Image.open(os.path.join(SRC, "Textures", f)); im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(PKG, "Source_Blender", "Textures", f), **({"quality": 90} if f.endswith("jpg") else {}))      # half size: only for viewing the .blend
 code = "import bpy,os,sys\nbpy.ops.wm.open_mainfile(filepath=sys.argv[1])\nfor i in bpy.data.images:\n  if i.filepath: i.filepath='//Textures/'+os.path.basename(i.filepath)\nbpy.ops.wm.save_as_mainfile(filepath=sys.argv[2],relative_remap=False,compress=True)\nbad=[i.name for i in bpy.data.images if i.filepath and not os.path.exists(bpy.path.abspath(i.filepath))]\nprint('BLEND_OK' if not bad else bad)"
