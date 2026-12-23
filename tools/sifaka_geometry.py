@@ -23,27 +23,53 @@ NECK1, NECK2, HEAD, CROWN = A([0, 0.3, 53.4]), A([0, -0.5, 55.6]), A([0, -1.1, 5
 EYE_Z = 61.0
 EYE_C, EYE_R = A([2.23, -4.75, EYE_Z]), 0.98
 EYE_AX = nrm([0.27, -1.0, 0.03])
-JAW, CHIN = A([0, -2.6, 59.4]), A([0, -7.9, 57.6])
-NOSE = A([0, -9.0, 58.75])
-EAR_BASE, EAR_TIP = A([4.3, -0.8, 63.1]), A([5.85, -1.15, 64.15])
+
+
+def _muz_scale(y):
+    t = np.clip((y + 4.9) / -2.1, 0, 1); return 1 - .11 * t * t * (3 - 2 * t)
+
+
+def _muz_len(y):
+    t = -5.2 - y; return .08 * .5 * (t + np.sqrt(t * t + .09))
+
+
+def muz(P):
+    """World -> sculpt space for the muzzle. It is sculpted a little large, then drawn in to the size measured from the photo."""
+    q = np.array(P, float).reshape(-1, 3); y = q[:, 1].copy(); s = _muz_scale(y)
+    q[:, 0] /= s; q[:, 2] = 59.15 + (q[:, 2] - 59.15) / s; q[:, 1] = y - _muz_len(y); return q
+
+
+def unmuz(q):
+    """Sculpt space -> world."""
+    p = np.array(q, float).reshape(-1, 3); y = p[:, 1].copy()
+    for _ in range(12): y = p[:, 1] + _muz_len(y)
+    s = _muz_scale(y); p[:, 0] *= s; p[:, 2] = 59.15 + (p[:, 2] - 59.15) * s; p[:, 1] = y; return p
+
+
+JAW, CHIN = A([0, -2.6, 59.1]), unmuz([0, -7.9, 57.0])[0]
+NOSE = unmuz([0, -9.35, 58.3])[0]
+MOUTH_Z = 57.10                               # height of the lip line at the front
+EAR_BASE = A([4.22, -0.35, 63.05])
+EAR_U = nrm([0.86, 0.50, 0.10])              # outward across the ear
+EAR_TIP = EAR_BASE + EAR_U * 1.75
 
 CLAV = A([1.2, -0.7, 50.8])
-SHOULDER = A([4.7, 0.6, 50.2])
-ELBOW = SHOULDER + 10.5 * nrm([0.60, 0.02, -0.80])
-WRIST = ELBOW + 12.2 * nrm([0.46, -0.52, -0.72])
+SHOULDER = A([4.55, 0.4, 50.0])
+ELBOW = SHOULDER + 9.3 * nrm([0.60, 0.02, -0.80])
+WRIST = ELBOW + 10.7 * nrm([0.46, -0.52, -0.72])
 HAND_D = nrm([0.40, -0.52, -0.75])
 PALM_N = nrm(A([-0.80, 0.25, -0.50]) - HAND_D * (A([-0.80, 0.25, -0.50]) @ HAND_D))     # the palm faces this way
 THUMB_D = np.cross(PALM_N, HAND_D)                                                       # across the hand, to the thumb
 if THUMB_D[1] > 0: THUMB_D = -THUMB_D
 
 HIP = A([3.9, 3.0, 29.0])
-KNEE = HIP + 16.0 * nrm([0.27, -0.62, -0.72])
-ANKLE = KNEE + 15.0 * nrm([0.05, 0.42, -0.905])
-ANKLE[2] = 3.1
+FEMUR, TIBIA = 17.3, 15.7
+KNEE = HIP + FEMUR * nrm([0.27, -0.68, -0.68])
+_drop = KNEE[2] - 3.1; ANKLE = KNEE + A([0.6, np.sqrt(TIBIA ** 2 - _drop ** 2 - .36), -_drop])
 FOOT_D = nrm([0.22, -1.0, 0.0])
 FOOT_X = nrm([1.0, 0.22, 0.0])              # across the foot, outward
-HEEL = ANKLE - FOOT_D * 1.7 + A([0, 0, -1.9])
-BALL = ANKLE + FOOT_D * 5.6 + A([0, 0, -2.2])
+HEEL = ANKLE - FOOT_D * 1.15 + A([0, 0, -1.85])
+BALL = ANKLE + FOOT_D * 6.3 + A([0, 0, -2.2])
 
 TAIL = [A([0, 6.4, 29.0]), A([0, 10.0, 26.2]), A([0, 14.0, 23.1]), A([0, 18.4, 20.2]), A([0, 23.1, 17.9]), A([0, 28.2, 16.4]),
         A([0, 33.4, 15.7]), A([0, 38.5, 16.7]), A([0, 43.3, 18.7]), A([0, 47.8, 21.4]), A([0, 51.8, 24.8])]
@@ -61,8 +87,8 @@ def digit(base, d, curl_n, lens, curl):
 def _hand():
     H = {}
     k = WRIST + HAND_D * 3.9
-    for name, off, fwd, splay, lens in (("index", 1.15, -0.25, 13, (1.55, 1.15, 1.0)), ("middle", 0.4, 0.05, 4, (1.95, 1.4, 1.1)),
-                                        ("ring", -0.4, 0.1, -5, (2.1, 1.6, 1.15)), ("pinky", -1.1, -0.35, -15, (1.6, 1.2, 1.0))):
+    for name, off, fwd, splay, lens in (("index", 1.1, -0.25, 11, (1.75, 1.3, 1.05)), ("middle", 0.4, 0.05, 3, (2.15, 1.6, 1.15)),
+                                        ("ring", -0.4, 0.1, -4, (2.35, 1.8, 1.2)), ("pinky", -1.05, -0.35, -12, (1.8, 1.4, 1.05))):
         d = np.cos(np.radians(splay)) * HAND_D + np.sin(np.radians(splay)) * THUMB_D
         H[name] = digit(k + THUMB_D * off + HAND_D * fwd, d, PALM_N, lens, (8, 12, 12))
     H["thumb"] = digit(WRIST + HAND_D * 1.1 + THUMB_D * 0.95 + PALM_N * 0.15, 0.62 * HAND_D + 0.72 * THUMB_D + 0.30 * PALM_N, PALM_N,
@@ -73,21 +99,21 @@ def _hand():
 def _foot():
     F = {}
     up = A([0, 0, 1.0])
-    for name, off, fwd, splay, lens in (("toe2", -0.75, -0.2, -5, (1.5, 1.1, 0.9)), ("toe3", 0.05, 0.1, 1, (1.75, 1.25, 0.95)),
-                                        ("toe4", 0.85, 0.1, 7, (1.85, 1.35, 1.0)), ("toe5", 1.6, -0.45, 14, (1.6, 1.15, 0.9))):
+    for name, off, fwd, splay, lens in (("toe2", -0.72, -0.2, -4, (1.85, 1.35, 1.0)), ("toe3", 0.02, 0.1, 0, (2.2, 1.6, 1.05)),
+                                        ("toe4", 0.76, 0.1, 4, (2.35, 1.75, 1.1)), ("toe5", 1.46, -0.4, 9, (2.05, 1.5, 1.0))):
         d = np.cos(np.radians(splay)) * FOOT_D + np.sin(np.radians(splay)) * FOOT_X
         b = BALL + FOOT_X * off + FOOT_D * fwd; b[2] = 0.75
         F[name] = digit(b, d, -up, lens, (0, 4, 4))
         for p in F[name][1:]: p[2] = max(p[2], 0.42)
-    b = ANKLE + FOOT_D * 1.6 - FOOT_X * 0.9; b[2] = 1.0
-    F["hallux"] = digit(b, 0.74 * FOOT_D - 0.68 * FOOT_X, -up, (2.0, 1.7, 1.35), (0, 3, 2))
+    b = ANKLE + FOOT_D * 1.9 - FOOT_X * 0.95; b[2] = 1.05
+    F["hallux"] = digit(b, 0.66 * FOOT_D - 0.75 * FOOT_X, -up, (2.3, 2.0, 1.55), (0, 3, 2))
     for p in F["hallux"][1:]: p[2] = max(p[2], 0.62)
     return F
 
 
 HAND, FOOT = _hand(), _foot()
 FING_R = dict(index=(.42, .36, .33, .33), middle=(.44, .38, .35, .34), ring=(.45, .39, .36, .35), pinky=(.40, .34, .31, .30), thumb=(.52, .42, .38, .38))
-TOE_R = dict(toe2=(.46, .42, .39, .37), toe3=(.50, .45, .41, .39), toe4=(.50, .45, .41, .39), toe5=(.46, .41, .37, .35), hallux=(.78, .68, .62, .60))
+TOE_R = dict(toe2=(.46, .42, .39, .37), toe3=(.50, .45, .41, .39), toe4=(.50, .45, .41, .39), toe5=(.46, .41, .37, .35), hallux=(.86, .74, .68, .66))
 
 
 def skeleton():
@@ -137,11 +163,12 @@ def skeleton():
 # ---------------------------------------------------------------------------
 def torso_sdf(P):
     e = lambda c, r, tilt=0.0: sd_ellipsoid(P, A(c, float), A(r, float), _rx(tilt))
-    d = e((0, 3.5, 31.0), (7.2, 6.9, 6.6))                                   # hips
-    d = smin(d, e((0, 2.7, 37.0), (6.9, 7.1, 8.0), -4), 5.0)                 # belly
-    d = smin(d, e((0, 2.0, 45.3), (5.8, 5.7, 7.3), 12), 5.0)                 # ribcage
-    d = smin(d, sd_round_cone(P, A([0, 1.3, 49.5]), A([0, -0.4, 57.0]), 5.0, 4.1), 4.5)      # thick, short neck
-    d = smin(d, sd_ellipsoid(P, SHOULDER + A([-0.9, 0.2, -0.7]), A([3.1, 3.1, 3.7])), 3.0)    # shoulder mass
+    d = e((0, 3.6, 31.2), (6.7, 6.7, 6.4))                                   # hips
+    d = smin(d, e((0, 2.6, 36.8), (6.8, 7.3, 7.6), -4), 5.0)                 # full, low belly
+    d = smin(d, e((0, 2.3, 44.8), (5.35, 6.0, 7.2), 13), 5.5)                # deep, narrow ribcage
+    d = smin(d, sd_ellipsoid(P, A([0, 4.6, 43.0]), A([3.6, 3.6, 7.5]), _rx(16)), 4.0)         # rounded back
+    d = smin(d, sd_round_cone(P, A([0, 1.3, 49.0]), A([0, -0.3, 57.0]), 4.7, 4.0), 4.8)      # short neck sloping into the shoulders
+    d = smin(d, sd_ellipsoid(P, SHOULDER + A([-0.9, 0.3, -0.9]), A([2.7, 3.2, 3.9])), 3.0)    # shoulder mass
     return d
 
 
@@ -171,7 +198,7 @@ def _along(a, b, t):
 
 def arm_sdf(P):
     pts = [SHOULDER, _along(SHOULDER, ELBOW, .55), _along(SHOULDER, ELBOW, .96), _along(ELBOW, WRIST, .28), _along(ELBOW, WRIST, .68), WRIST]
-    return sd_tube(P, pts, [3.0, 2.85, 2.6, 2.35, 1.65, 1.0])
+    return sd_tube(P, pts, [2.85, 2.6, 2.25, 2.1, 1.5, 0.98])
 
 
 def hand_sdf(P):
@@ -207,14 +234,14 @@ def nails(P, D, palm, R, w):
 
 def leg_sdf(P):
     pts = [_along(HIP, KNEE, .04), _along(HIP, KNEE, .45), _along(HIP, KNEE, .95), _along(KNEE, ANKLE, .25), _along(KNEE, ANKLE, .65), ANKLE]
-    return sd_tube(P, pts, [4.9, 4.15, 2.65, 2.35, 1.65, 1.15])
+    return sd_tube(P, pts, [5.1, 4.45, 2.7, 2.3, 1.55, 1.1])
 
 
 def foot_sdf(P):
     up = A([0, 0, 1.0])
     d = sd_chain(P, [ANKLE, ANKLE + FOOT_D * 1.6 + A([0, 0, -.8]), BALL + A([0, 0, .15])], [1.15, 1.2, 0.85], .7)
-    d = smin(d, sd_ellipsoid(P, HEEL + A([0, 0, .02]), A([.98, 1.3, 1.05]), rot_axes(FOOT_X, FOOT_D)), 1.6)
-    d = smin(d, sd_ellipsoid(P, (HEEL + BALL) / 2 + FOOT_D * 1.6 + FOOT_X * .35 + A([0, 0, .25]), A([1.55, 3.9, .8]), rot_axes(FOOT_X, FOOT_D)), .9)
+    d = smin(d, sd_ellipsoid(P, HEEL + A([0, 0, .02]), A([.92, 1.35, 1.0]), rot_axes(FOOT_X, FOOT_D)), 2.2)
+    d = smin(d, sd_ellipsoid(P, (HEEL + BALL) / 2 + FOOT_D * .55 + FOOT_X * .35 + A([0, 0, .25]), A([1.40, 3.7, .78]), rot_axes(FOOT_X, FOOT_D)), .9)
     fs = None
     for f, J in FOOT.items():
         R = TOE_R[f]
@@ -222,8 +249,8 @@ def foot_sdf(P):
         e = smin(e, sd_sphere(P, J[3] - nrm(J[3] - J[2]) * .25, R[3] * 1.05), .12)
         if f == "hallux":
             d = smin(d, sd_round_cone(P, ANKLE + FOOT_D * .6 + A([0, 0, -1.6]), J[0], .95, .8), .8)
-        fs = e if fs is None else np.minimum(fs, e)
-    d = smin(d, fs, .6)
+        fs = e if fs is None else smin(fs, e, .10 if f != "hallux" else 0)                                    # toes 2-5 work as one unit
+    d = smin(d, fs, .45)
     d = smin(d, nails(P, FOOT, -up, TOE_R, .4), .04)
     return smax(d, -(P[:, 2] - 0.0), .25)                                                                          # flat sole
 
@@ -232,70 +259,129 @@ def tail_sdf(P):
     return sd_tube(P, [A([0, 4.4, 30.4])] + TAIL, [2.9] + TAIL_R, 3)
 
 
-def _mouth_mid(P):
-    """Signed height above the mouth surface: the lip line sits under the nose, dips a little at the front and runs back."""
+CAVITY = (A([0, -6.75, MOUTH_Z + .06]), A([1.0, 1.25, .30]))
+
+
+def _mouth_mid(P): return _mid_q(muz(P))
+
+
+def _mid_q(P):
+    """Signed height above the lip line: level under the nose, dipping a little toward the corners, then rising gently."""
     x, y = P[:, 0], P[:, 1]
     back = np.clip((y + 9.0) / 4.5, 0, 1.5)
-    return P[:, 2] - (57.72 + 0.10 * np.exp(-(x / .55) ** 2) + 0.22 * back ** 1.6 - 0.12 * np.abs(x))
+    return P[:, 2] - (MOUTH_Z + 0.07 * np.exp(-(x / .5) ** 2) + 0.42 * back ** 1.5 - 0.08 * np.abs(x))
 
 
-MOUTH_BACK = -5.7
+MOUTH_BACK = -5.5
 
 
-def mouth_slot(P):
+def mouth_slot(P): return _slot_q(muz(P))
+
+
+def _slot_q(P):
     """The gap between the lips, and a small cavity behind it so the jaw can open."""
-    h = _mouth_mid(P)
-    inner = sd_ellipsoid(P, A([0, -6.75, 57.78]), A([1.0, 1.25, .34]))
-    slit = np.maximum(np.maximum(np.abs(h) - 0.05, P[:, 1] - MOUTH_BACK), np.abs(P[:, 0]) - 2.0)
-    return smin(slit, inner, .1)
+    h = _mid_q(P); half = .05 - .30 * sst(MOUTH_BACK - .5, MOUTH_BACK + .1, P[:, 1])          # tapers away at the corners
+    slit = np.maximum(np.maximum(np.abs(h) - half, P[:, 1] - MOUTH_BACK), np.abs(P[:, 0]) - 2.0)
+    return smin(slit, sd_ellipsoid(P, *CAVITY), .1)
 
 
-def nostril(P):
-    """A comma: round at the front, its tail sweeping out and back round the side of the nose."""
-    return sd_chain(P, [A([.40, -9.00, 58.98]), A([.60, -8.90, 58.90]), A([.86, -8.55, 58.98]), A([.98, -8.22, 59.16])], [.17, .20, .10, .05], .05)
+BULB = A([0, -8.80, 58.34])
+
+
+def nostril(P): return _nostril_q(muz(P))
+
+
+def _nostril_q(P):
+    """A big comma: it opens beside the top of the nose bulb, swells outward, then hooks in underneath."""
+    k = A([1, .36, 1.0])                         # squeezing the depth axis turns the groove into a deep hole
+    return sd_tube(P * k, [k * p for p in (A([.50, -8.80, 58.88]), A([.84, -8.72, 58.68]), A([1.03, -8.60, 58.32]), A([.90, -8.70, 58.00]), A([.56, -8.85, 57.88]))], [.05, .17, .24, .19, .06], 5)
+
+
+def lid_coords(P):
+    q = P - EYE_C; z = q @ EYE_AX; r = nrm(np.cross(A([0, 0, 1.0]), EYE_AX)); u = np.cross(EYE_AX, r)
+    return q @ r, q @ u, z
+
+
+def eye_gap(X, Y):
+    """The eye opening seen along the eye's axis (negative inside): round, drawn out to a corner by the nose."""
+    main = np.sqrt((X / 1.04) ** 2 + (Y / np.where(Y > 0, .98, .95)) ** 2) - .695
+    c, s_ = np.cos(.42), np.sin(.42); a = (X + .70) * c + (Y + .28) * s_; b = -(X + .70) * s_ + (Y + .28) * c
+    return smin(main, (np.sqrt((a / 1.7) ** 2 + (b / .60) ** 2) - .13), .30)
 
 
 def head_sdf(P, mouth=True, detail=True):
     e = lambda c, r, k=None: sd_ellipsoid(P, A(c, float), A(r, float))
-    d = e((0, -1.5, 62.3), (4.45, 4.75, 4.15))                                # skull with its short dense fur
-    d = smin(d, e((2.6, -2.2, 60.2), (2.35, 2.9, 2.9)), 1.6)                  # cheeks
-    d = smin(d, e((0, -3.8, 63.1), (2.7, 2.1, 2.0)), 1.6)                     # forehead
-    d = smin(d, sd_round_cone(P, A([0, -3.6, 60.1]), A([0, -7.0, 59.1]), 2.05, 1.38), 1.1)     # muzzle
-    d = smin(d, e((0, -7.55, 58.75), (1.60, 1.28, 1.16)), .7)                 # broad rounded muzzle end
-    d = smin(d, e((0, -6.5, 57.55), (1.28, 1.7, .78)), .6)                    # chin
-    d = smin(d, sd_round_cone(P, A([0, -4.3, 61.3]), A([0, -7.6, 59.55]), .62, .55), .9)       # nose bridge
+    d = e((0, -1.4, 62.1), (4.75, 4.75, 3.95))                                  # broad, low skull
+    d = smin(d, e((2.95, -2.0, 60.0), (2.45, 2.9, 2.85)), 1.6)                  # cheeks
+    d = smin(d, e((0, -3.7, 63.0), (2.9, 2.1, 1.9)), 1.6)                     # forehead
+    W = P; P = muz(P)                            # the muzzle, from here to the lip groove
+    d = smin(d, sd_round_cone(P, A([0, -3.6, 59.8]), A([0, -7.1, 58.5]), 2.05, 1.40), 1.1)     # muzzle, sloping down
+    d = smin(d, e((0, -7.55, 58.20), (1.66, 1.32, 1.22)), .7)                 # its blunt, boxy end
+    d = smin(d, e((0, -6.45, 56.98), (1.06, 1.75, .60)), .75)                  # thin chin
+    d = smin(d, sd_round_cone(P, A([0, -4.3, 61.2]), A([0, -7.8, 59.05]), .66, .62), .9)       # nose bridge
     if not detail: return d
-    # nose leather: a rounded pad with comma nostrils and a groove down to the lip
-    pad = e((0, -8.38, 59.12), (.86, .62, .60)); pad = smin(pad, e((.52, -8.32, 58.93), (.46, .5, .42)), .3)
-    d = smin(d, pad, .22)
-    # eyelids: a ball round the eye, with a brow above and soft bag below
-    lid = sd_sphere(P, EYE_C, EYE_R + .17)
-    d = smin(d, lid, .75)
-    d = smin(d, sd_ellipsoid(P, EYE_C + A([.05, .1, 1.05]), A([1.05, .85, .42])), .6)
-    d = smax(d, -nostril(P), .07)
-    d = smax(d, -sd_capsule(P, A([0, -9.03, 58.95]), A([0, -8.86, 58.0]), .035), .10)
-    # the eye opening: a rounded slot along the eye's axis, floored behind the lid rim
-    q = P - EYE_C; z = q @ EYE_AX
-    r = nrm(np.cross(A([0, 0, 1.0]), EYE_AX)); u = np.cross(EYE_AX, r)
-    X, Y = q @ r, q @ u
-    rad = np.sqrt((X / 1.05) ** 2 + (Y / np.where(Y > 0, .97, .93)) ** 2) - .74
-    d = smax(d, -np.maximum(rad, .22 - z), .09)
-    if mouth: d = np.maximum(d, -mouth_slot(P))
+    # nose: soft swellings each side, a rounded bulb between two comma nostrils, and a curled wing round each nostril
+    d = smin(d, e((.85, -7.95, 58.72), (.75, .75, .55)), .7)
+    d = smin(d, e((0, -7.75, 57.55), (1.46, 1.12, .62)), .55)               # full upper lip
+    wing = sd_tube(P, [A([.80, -8.66, 58.92]), A([1.20, -8.52, 58.66]), A([1.36, -8.42, 58.26]), A([1.16, -8.58, 57.86]), A([.70, -8.80, 57.68])], [.10, .17, .20, .18, .10], 5)
+    d = smin(d, wing, .42)
+    d = smax(d, -_nostril_q(P), .12)
+    bulb = (np.sqrt(np.sqrt((P[:, 0] / .62) ** 4 + ((P[:, 2] - BULB[2]) / .58) ** 4) + ((P[:, 1] - BULB[1]) / .46) ** 2) - 1) * .46
+    d = smin(d, bulb, .16)
+    d = smax(d, -sd_capsule(P, A([0, -9.30, 58.05]), A([0, -8.86, 57.25]), .03), .14)            # the groove down to the lip
+    P = W
+    # eyelids: a ball round the eye, a brow above, folds in the upper lid and a bag below
+    X, Y, z = lid_coords(P); rr = np.hypot(X, Y)
+    d = smin(d, sd_sphere(P, EYE_C, EYE_R + .14), .85)
+    d = smin(d, sd_ellipsoid(P, EYE_C + A([.05, .15, 1.15]), A([1.1, .85, .40])), .6)
+    fold = lambda R, dep, w, up: dep * np.exp(-((rr - R) / w) ** 2) * sst(-.15, .35, Y if up else -Y) * (z > 0)
+    d = d + fold(1.02, .045, .06, True) + fold(1.28, .035, .08, True) + fold(1.10, .04, .07, False) - fold(1.15, .03, .07, True)
+    d = smax(d, -np.maximum(eye_gap(X, Y), .22 - z), .13)
+    if mouth: d = smax(d, -mouth_slot(P), .13)                                # rounded lips
     return d
 
 
-EAR_F = None
+# Ear outline in its own plane (outward, up), measured from the close-up: a level top edge, a long straight outer edge
+# and a full lobe that tucks back under.
+EAR_OUT = A([(-.9, 1.02), (.15, 1.16), (.85, 1.08), (1.30, .74), (1.50, .20), (1.60, -.28), (1.80, -.58), (1.80, -.92), (1.48, -1.18), (.95, -1.24), (.2, -1.10), (-.9, -.95)])
+
+
+def _smooth_outline(V, n=6):
+    """Catmull-Rom through the traced points, so the rim has no corners."""
+    out = []; m = len(V)
+    for i in range(m):
+        a, b, c, d = V[i - 1], V[i], V[(i + 1) % m], V[(i + 2) % m]
+        out += [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in np.arange(n) / n]
+    return np.array(out)
+
+
+EAR_OUT = _smooth_outline(EAR_OUT, 4)
 
 
 def ear_frame():
-    y = nrm(EAR_TIP - EAR_BASE); n = nrm(A([.45, -1.0, .10])); x = np.cross(y, n); return rot_axes(x, y)
+    """Columns: outward, up, and the way the ear faces (forward and a little out)."""
+    u = EAR_U; v = nrm(A([.05, .04, 1.0]) - u * (A([.05, .04, 1.0]) @ u)); n = np.cross(u, v)
+    return np.column_stack([u, v, n if n[1] < 0 else -n])
+
+
+def sd_polygon(q, V):
+    d = np.full(len(q), 1e9); sg = np.ones(len(q))
+    for i in range(len(V)):
+        a, b = V[i], V[i - 1]; e = b - a; w = q - a; t = np.clip(w @ e / (e @ e), 0, 1); d = np.minimum(d, ((w - t[:, None] * e) ** 2).sum(1))
+        c = np.stack([q[:, 1] >= a[1], q[:, 1] < b[1], e[0] * w[:, 1] > e[1] * w[:, 0]]); sg = np.where(c.all(0) | (~c).all(0), -sg, sg)
+    return sg * np.sqrt(d)
 
 
 def ear_sdf(P):
-    F = ear_frame(); c = EAR_BASE + (EAR_TIP - EAR_BASE) * .52
-    shell = sd_ellipsoid(P, c, A([.90, 1.18, .44]), F)
-    bowl = sd_ellipsoid(P, c + F[:, 2] * .42 + F[:, 1] * .10, A([.68, .92, .36]), F)
-    return smax(shell, -bowl, .14)
+    q = (P - EAR_BASE) @ ear_frame(); m = np.linalg.norm(q - A([.6, 0, 0]), axis=1) < 4.5
+    if not m.any(): return np.linalg.norm(P - EAR_BASE, axis=1) - 2.6
+    u, v, n = q[m].T; o = sd_polygon(np.stack([u, v], 1), EAR_OUT) - .02
+    g = lambda cu, cv, su, sv: np.exp(-((u - cu) / su) ** 2 - ((v - cv) / sv) ** 2)
+    edge = np.clip(-o, 0, 1)
+    mid = -.42 * g(.45, -.35, .62, .55) - .16 * g(.75, .62, .5, .32) + .17 * np.exp(-(((u - .95) * .5 + (v - .05) * .87) / .20) ** 2) * sst(.1, .6, u) * sst(1.7, 1.2, u)   # hollow, upper dish, ridge
+    mid += .20 * sst(.34, .05, edge) + .16 * g(1.45, -.85, .38, .32)                                                                       # rolled rim, full lobe
+    th = .13 + .05 * sst(.30, .08, edge) + .07 * g(1.45, -.85, .4, .35) + .16 * sst(.35, -.4, u)
+    d = smax(o, np.abs(n - mid) * .86 - th, .14); r_ = np.linalg.norm(P - EAR_BASE, axis=1) - 2.6; r_[m] = d; return r_
 
 
 def body_sdf(P, mouth=True):
@@ -306,7 +392,7 @@ def body_sdf(P, mouth=True):
     d = smin(d, tail_sdf(P), 1.6)
     d = smin(d, hand_sdf(P), .5); d = smin(d, foot_sdf(P), .6)
     h = smin(d, head_sdf(P, False), 1.9)
-    h = smin(h, ear_sdf(P), .45)
+    h = smin(h, ear_sdf(P), .35)
     if mouth: h = np.maximum(h, -mouth_slot(P))
     return h
 
@@ -337,8 +423,8 @@ def limb_dist(P):
     for a, b, r in ((SPINE[0], SPINE[3], 6.6), (SPINE[3], SPINE[5], 5.4), (SPINE[5], NECK2, 4.1)): d = np.minimum(d, seg(Q, a, b)[1] - r)
     out["trunk"] = (np.zeros(len(Q)), d)
     out["head"] = (np.zeros(len(Q)), np.linalg.norm((Q - A([0, -2.4, 61.4])) / A([4.6, 5.2, 4.6]), axis=1) * 4.7 - 4.7)
-    F = ear_frame(); q = (Q - (EAR_BASE + (EAR_TIP - EAR_BASE) * .55)) @ F
-    out["ear"] = (np.clip(((Q - EAR_BASE) @ nrm(EAR_TIP - EAR_BASE)) / 2.2, -1, 1.6), np.linalg.norm(q / A([1.05, 1.25, .55]), axis=1) - 1)
+    q = (Q - EAR_BASE) @ ear_frame() - A([.75, -.05, 0])
+    out["ear"] = (np.clip((Q - EAR_BASE) @ EAR_U / 1.9, -1, 1.6), np.linalg.norm(q / A([1.15, 1.32, .75]), axis=1) - 1)
     return out
 
 
@@ -355,7 +441,7 @@ def flow(P, N):
     parts["tail"] = T[ti] / np.linalg.norm(T[ti], axis=1, keepdims=True)
     down = np.tile(A([.05, .12, -1.0]), (len(Q), 1)); parts["trunk"] = down
     v = Q - A([0, -9.6, 59.6]); v /= np.linalg.norm(v, axis=1, keepdims=True); parts["head"] = v
-    parts["ear"] = np.tile(nrm(EAR_TIP - EAR_BASE), (len(Q), 1))
+    parts["ear"] = np.tile(EAR_U, (len(Q), 1))
     W = {k: np.exp(-np.clip(L[k][1], -1, 30) / tau) for k in parts}
     W["ear"] = W["ear"] * (L["ear"][1] < 1.2) * 2
     F = sum(W[k][:, None] * parts[k] for k in parts)
@@ -390,27 +476,27 @@ def nail_mask(P):
 
 
 def face_masks(P):
-    """dark: the black mask round the eyes and muzzle; bridge: the pale grey blaze on the nose; leather: bare nose and lips;
-    rim: the wet black eyelid edge."""
+    """dark: slate mask round the eyes and muzzle; bridge: the pale blaze; leather: bare skin of the muzzle end and lips;
+    rim: the wet black eyelid edge; warm: the tan fringe where the mask meets white fur."""
     Q = np.array(P, float); Q[:, 0] = np.abs(Q[:, 0]); x, y, z = Q.T
-    front = sst(-1.2, -3.0, y) * (z > 54) * (z < 67)
-    er = np.sqrt(((x - 2.25) / .92) ** 2 + ((z - 60.95) / 1.05) ** 2)
-    eye = sst(1.62, .98, er)
-    cheek = sst(1.62, .8, np.sqrt(((x - 1.95) / .82) ** 2 + ((z - 59.35) / 1.3) ** 2))
-    muz = sst(2.25, 1.75, np.sqrt((x / 1.0) ** 2 + ((z - 58.75) / 1.02) ** 2)) * sst(-4.6, -6.0, y)
-    brow = sst(1.25, .5, np.sqrt((x / 1.9) ** 2 + ((z - 62.3) / .95) ** 2)) * .62
-    inner = sst(1.75, 1.45, x) * sst(59.2, 59.7, z) * sst(62.3, 61.5, z)                       # black runs in to the pale blaze
-    dark = np.maximum.reduce([eye, cheek, muz, brow, inner]) * front
-    half = np.interp(z, [58.9, 59.6, 60.6, 61.6, 62.6], [1.0, 1.10, .74, .66, .55])
-    bridge = sst(half + .22, half - .22, x) * sst(59.25, 59.75, z) * sst(63.2, 61.9, z) * front * sst(-3.0, -4.0, y)
-    leather = np.maximum(sst(-8.05, -8.35, y) * sst(59.85, 59.6, z), (np.abs(_mouth_mid(Q)) < .20) * sst(-5.2, -6.0, y)) * front
-    q = Q - EYE_C; zz = q @ EYE_AX; rr = np.linalg.norm(q - zz[:, None] * EYE_AX, axis=1)
-    rim = sst(1.12, .92, rr) * (zz > 0)
-    return dark, bridge, leather, rim
+    front = sst(-1.0, -2.8, y) * (z < 67) * sst(57.9, 58.6, z + 1.3 * np.clip(-y - 5.3, 0, 2))      # never down on the throat
+    er = np.sqrt(((x - 2.28) / .95) ** 2 + ((z - 60.95) / 1.05) ** 2)
+    cr = np.sqrt(((x - 1.95) / .88) ** 2 + ((z - 59.0) / 1.45) ** 2); mr = np.sqrt((x / 1.0) ** 2 + ((z - 58.0) / 1.0) ** 2); br = np.sqrt((x / 1.9) ** 2 + ((z - 62.2) / .85) ** 2)
+    m = muz(Q); mr = np.sqrt((m[:, 0] / 1.0) ** 2 + ((m[:, 2] - 58.0) / 1.0) ** 2)
+    mz = sst(2.25, 1.8, mr) * sst(-4.6, -6.0, y); inner = sst(1.75, 1.45, x) * sst(58.7, 59.2, z) * sst(62.2, 61.4, z)
+    dark = np.maximum.reduce([sst(1.62, 1.0, er), sst(1.62, .85, cr), mz, sst(1.25, .5, br) * .55, inner]) * front
+    wide = np.maximum.reduce([sst(2.35, 1.5, er), sst(2.2, 1.45, cr), sst(2.1, 1.1, br)]) * front
+    half = np.interp(z, [58.6, 59.2, 60.3, 61.4, 62.4], [1.15, 1.22, .80, .72, .6])
+    bridge = sst(half + .22, half - .22, x) * sst(58.85, 59.25, z) * sst(63.0, 61.7, z) * front * sst(-3.0, -4.0, y)
+    leather = np.maximum(sst(-6.9, -7.6, m[:, 1]) * sst(59.35, 58.95, m[:, 2] + .25 * np.clip(m[:, 0] - 1.0, 0, 1)), (np.abs(_mouth_mid(Q)) < .22) * sst(-5.0, -5.8, y)) * front
+    X, Y, zz = lid_coords(Q); g = eye_gap(X, Y); rim = sst(.30, .06, g) * (zz > 0)
+    lid = sst(.75, .35, g) * (zz > 0)                                                     # bare folded skin of the lids
+    return dark, bridge, np.maximum(leather, lid * .85), rim, np.clip(wide - dark, 0, 1)
 
 
 def ear_mask(P):
-    L = limb_dist(P); return sst(.55, .15, L["ear"][1]) * sst(.02, .30, L["ear"][0])
+    Q = np.array(P, float); Q[:, 0] = np.abs(Q[:, 0]); q = (Q - EAR_BASE) @ ear_frame()
+    return sst(.22, .08, np.abs(ear_sdf(Q))) * sst(.12, .42, q[:, 0] + .10 * np.sin(q[:, 1] * 9))
 
 
 def chestnut(P, N, noise=0.0):
@@ -434,7 +520,7 @@ def chestnut(P, N, noise=0.0):
     ang = np.arccos(np.clip((Q - HIP - ((Q - HIP) @ ax)[:, None] * ax) @ fr / np.maximum(np.linalg.norm(Q - HIP - ((Q - HIP) @ ax)[:, None] * ax, axis=1), 1e-6), -1, 1))
     hw = np.interp(tt, [.17, .28, .5, .78, .95], [0, .50, .60, .52, 0])
     th = np.minimum((hw - ang) * 3.4, 2.2 - dt)
-    muzzle = 1.6 * np.minimum(-4.6 - y, z - 56.3)                                             # never on the face or chin
+    muzzle = 1.6 * np.minimum(-4.6 - y, z - 55.7)                                             # never on the face or chin
     bib = np.minimum(bib, -muzzle)
     th = np.where((tt < .17) | (tt > .97), -3, th)
     return np.maximum.reduce([arm, fa, bib, th]) + noise
@@ -442,17 +528,19 @@ def chestnut(P, N, noise=0.0):
 
 def fur_length(P, N):
     """How far the fur stands off the skin along its length, in cm (0 = bare)."""
-    L = limb_dist(P); dark, bridge, leather, rim = face_masks(P)
+    L = limb_dist(P); dark, bridge, leather, rim, warm = face_masks(P)
     Q = np.array(P, float); Q[:, 0] = np.abs(Q[:, 0])
     keys = ["trunk", "uarm", "farm", "hand", "thigh", "calf", "foot", "tail", "head", "ear"]
-    vals = A([1.35, 1.6, 1.4, .60, 1.35, 1.15, .68, 1.25, 1.02, .60])
+    vals = A([1.35, 1.6, 1.5, .95, 1.35, 1.25, .75, 1.25, 1.15, .5])
     D = np.stack([L[k][1] for k in keys], 1); W = np.exp(-np.clip(D, -1.5, 30) / .7)
     l = (W @ vals) / np.maximum(W.sum(1), 1e-12)
     th = (Q - WRIST) @ HAND_D; hand = L["hand"][1] < 2.0
-    l = np.where(hand, l * sst(6.0, 2.6, th) + .0, l)
+    l = np.where(hand, l * sst(7.6, 2.4, th), l)
+    cuff = np.exp(-((th + .2) / 1.7) ** 2) * (L["hand"][1] < 2.4); l = np.maximum(l, 1.55 * cuff)                 # long soft cuff at the wrist
+    ruff = sst(2.6, 4.2, Q[:, 0]) * (Q[:, 2] > 56) * (Q[:, 2] < 62.5) * sst(-4.5, -2.5, Q[:, 1]) * sst(3.5, 1.5, Q[:, 1]); l = l * (1 + .60 * ruff)   # cheeks
     toe = np.maximum(0, (Q - BALL) @ FOOT_D); l = np.where(Q[:, 2] < 2.2, l * sst(2.2, .2, toe), l)
     l *= 1 - .70 * np.maximum(dark, bridge)
-    l *= 1 - np.maximum(leather, rim)
+    l *= 1 - np.maximum(leather, rim); l *= 1 - ear_mask(P)
     l *= 1 - palm_mask(P, N)
     l *= 1 - np.minimum(tip_mask(P) * 1.5, 1)
     return np.clip(l, 0, None)

@@ -4,9 +4,9 @@
  "files": {
   "SK_Sifaka": {
    "bones": 115,
-   "triangles": 82304,
-   "vertices": 92950,
-   "height_cm": 66.9,
+   "triangles": 89636,
+   "vertices": 87896,
+   "height_cm": 66.5,
    "max_influences": 4,
    "rest_error_cm": 2e-05,
    "materials": [
@@ -17,9 +17,9 @@
   },
   "SK_Sifaka_LOD1": {
    "bones": 115,
-   "triangles": 40171,
-   "vertices": 44998,
-   "height_cm": 67.0,
+   "triangles": 44000,
+   "vertices": 42735,
+   "height_cm": 66.5,
    "max_influences": 4,
    "rest_error_cm": 2e-05,
    "materials": [
@@ -30,9 +30,9 @@
   },
   "SK_Sifaka_LOD2": {
    "bones": 115,
-   "triangles": 15779,
-   "vertices": 16775,
-   "height_cm": 67.3,
+   "triangles": 17726,
+   "vertices": 16254,
+   "height_cm": 66.7,
    "max_influences": 4,
    "rest_error_cm": 2e-05,
    "materials": [
@@ -43,9 +43,9 @@
   },
   "SK_Sifaka_LOD3": {
    "bones": 115,
-   "triangles": 3274,
-   "vertices": 1733,
-   "height_cm": 66.4,
+   "triangles": 4584,
+   "vertices": 2388,
+   "height_cm": 65.9,
    "max_influences": 4,
    "rest_error_cm": 2e-05,
    "materials": [

@@ -25,19 +25,19 @@ C_WR, N_WR = S.WRIST - S.HAND_D * .5, S.HAND_D
 C_AN, N_AN = S.ANKLE + S.A([0, 0, 1.5]), S.A([0, 0, -1.0])
 C_NK, N_NK = S.A([0, -.6, 56.6]), S.nrm([0, -.30, 1.0])
 REG = {   # name: (box, marching-cubes spacing, target quads for the left half)
-    "body": (((-.4, 20.5), (-12, 55), (1.5, 60)), .24, 3900),
-    "head": (((-.3, 7.6), (-10.4, 5.5), (54.0, 68)), .085, 2800),
+    "body": (((-.4, 20.5), (-12, 55), (1.5, 60)), .24, 2800),
+    "head": (((-.3, 7.6), (-10.4, 5.5), (54.0, 68)), .075, 4300),
     "hand": (((9, 23), (-22, -2), (18, 40)), .085, 1450),
     "foot": (((2, 16), (-20, 3), (-.3, 8)), .085, 1250),
 }
 
 
-def raw_region(name):
+def raw_region(name, shift=0.0):
     """Marching cubes on the region, sampling the field only in blocks the surface can pass through."""
     from skimage.measure import marching_cubes
     box, h, _ = REG[name]; B = 8
     n = [int(np.ceil((b - a) / h / B)) for a, b in box]
-    o = np.array([b[0] for b in box])
+    o = np.array([b[0] for b in box]) - shift * h
     cen = np.stack(np.meshgrid(*[(np.arange(k) + .5) * B * h for k in n], indexing="ij"), -1).reshape(-1, 3) + o
     dc = S.body_sdf(cen); vol = np.repeat(np.repeat(np.repeat(dc.reshape(n), B, 0), B, 1), B, 2).astype(np.float32)
     act = np.flatnonzero(np.abs(dc) < B * h * 1.25 + .35)
@@ -104,9 +104,17 @@ def largest_shell(bm):
     keep = set(best); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in keep], context="VERTS")
 
 
-def remesh_region(name):
+def fine_zone(P):
+    """Where the head needs small faces: ears, nostrils and lips."""
+    Q = np.abs(P * [1, 0, 0]) + P * [0, 1, 1]
+    lips = (np.abs(S._mouth_mid(Q) + .06) < .36 + .25 * (Q[:, 0] < .4)) & (Q[:, 1] < S.MOUTH_BACK + .35) & (Q[:, 0] < 2.2)
+    if Q[:, 2].max() < 45: return S.tip_mask(Q) > .35                     # fingertips and toe tips
+    return (S.ear_mask(Q) > .3) | (S.nostril(Q) < .20) & (Q[:, 1] < -7.6) | lips
+
+
+def remesh_region(name, tries=0):
     """Marching cubes -> trim at the planes -> even quads (QuadriFlow, open edges kept) -> snap back to the exact surface."""
-    V, F = raw_region(name)
+    V, F = raw_region(name, tries * .23)
     ob = mesh_from(name, V, F); bm = bmesh.new(); bm.from_mesh(ob.data)
     geom = lambda: bm.verts[:] + bm.edges[:] + bm.faces[:]
     bmesh.ops.bisect_plane(bm, geom=geom(), plane_co=(0, 0, 0), plane_no=(-1, 0, 0), clear_outer=True)
@@ -140,9 +148,19 @@ def remesh_region(name):
         if name in ("body", "head") and min(abs(v.co.x) for e in l for v in e.verts) < 1e-3: continue
         vs = {v for e in l for v in e.verts}
         bmesh.ops.remove_doubles(bm, verts=list(vs), dist=lim)
+    if name != "body":                           # finer faces on ears, nostrils, lips and digit tips so their edges read as curves
+        co = np.array([f.calc_center_median() for f in bm.faces]); ear = fine_zone(co)
+        es = {e for f, k in zip(list(bm.faces), ear) if k for e in f.edges}
+        bmesh.ops.subdivide_edges(bm, edges=list(es), cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); log("refined faces", int(ear.sum()))
     log(name, "rings out", [(np.round(c, 1).tolist(), len(l)) for c, l in rings(bm)])
     bm.to_mesh(ob.data); bm.free(); V, F = arrays(ob.data)
     log(name, r, len(V), "verts", len(F), "faces")
+    ear_ok = name != "head" or ((V - S.EAR_BASE) @ S.ear_frame())[:, 0].max() > 1.55   # QuadriFlow can swallow the thin ear
+    if not ear_ok: log("ear lost")
+    if r != {"FINISHED"} or not ear_ok:                        # a sliver survived the repair: shift the sampling grid a little and try again
+        if tries > 6: raise SystemExit(f"{name}: QuadriFlow failed")
+        bpy.data.objects.remove(ob); return remesh_region(name, tries + 1)
     np.savez(os.path.join(CACHE, f"reg_{name}.npz"), V=V, F=np.array([tuple(f) + (-1,) * (6 - len(f)) for f in F]))
 
 
@@ -156,6 +174,19 @@ def snap(V, steps=4, lock_x=None):
     for _ in range(steps):
         d = S.body_sdf(V); g = S.grad(S.body_sdf, V, .015)
         st = np.clip(d, -.12, .12)[:, None] * g; st[mid, 0] = 0; V -= st * .9
+    return V
+
+
+def relax(V, F, sel, mid, n=8):
+    """Slide the selected vertices into an even spread without leaving the surface."""
+    from scipy.sparse import coo_matrix
+    E = np.unique(np.sort([(a, b) for f in F for a, b in zip(f, f[1:] + f[:1])], axis=1), axis=0); i, j = np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]]
+    k = ~mid[i] | mid[j]; i, j = i[k], j[k]      # the centre line only averages along itself
+    M = coo_matrix((np.ones(len(i)), (i, j)), (len(V),) * 2).tocsr(); deg = np.maximum(np.asarray(M.sum(1)), 1); V = V.copy()
+    for k in range(n):
+        L = M @ V / deg; L[mid, 0] = 0; V[sel] += .5 * (L - V)[sel]
+        if k < n - 1: V[sel] = snap(V[sel], 2, mid[sel])
+        else: V[sel] = V[sel] * .35 + snap(V[sel], 2, mid[sel]) * .65
     return V
 
 
@@ -181,7 +212,7 @@ def charts(C, N):
     ear = (L["ear"][1] < .32) & (L["ear"][0] > .02) & head; lab[ear] = 200 + s[ear] * 10 + (n @ S.ear_frame()[:, 2] > 0)[ear]
     q = Q - S.EYE_C; z = q @ S.EYE_AX; r = np.linalg.norm(q - z[:, None] * S.EYE_AX, axis=1); lab[(r < .80) & (z < .70) & (z > -.3)] = 230
     lab[(230 == lab) & (s == 1)] = 231
-    m = (S.mouth_slot(Q) < .035) & (Q[:, 1] > -8.15) & (Q[:, 1] < -5.3) & head; lab[m] = 240 + (n[:, 2] > 0)[m]
+    m = (S.mouth_slot(Q) < .035) & (Q[:, 1] > -8.15) & (Q[:, 1] < -5.1) & head; lab[m] = 240 + (n[:, 2] > 0)[m]
     return lab
 
 
@@ -241,7 +272,8 @@ def assemble():
         bd = np.zeros(len(V), bool); bd[list({i for k, c in cnt.items() if c == 1 for i in k})] = True
         mid = np.zeros(len(V), bool)
         if name in ("body", "head"): mid = bd & (np.abs(V[:, 0]) < REG[name][1] * 1.2); V[mid, 0] = 0
-        V = np.where(bd[:, None] & ~mid[:, None], V, snap(V, 5, mid))
+        V = np.where(bd[:, None] & ~mid[:, None], V, snap(V, 7, mid))
+        if name != "body": V = relax(V, [[int(i) for i in f if i >= 0] for f in F], fine_zone(V) & ~(bd & ~mid), mid)
         for s in (1, -1):
             vs = [bm.verts.new((v[0] * s, v[1], v[2])) for v in V]
             for f in F:
@@ -336,10 +368,22 @@ def bake(size):
     H[I] = (fine * .0065 + streak * .012) * fur - sk * .0045 * bare * (1 - nail); H = TX.fill(H.reshape(size, size), M)
     px = np.zeros(size * size, np.float32); px[I] = tex_cm; px = TX.fill(px.reshape(size, size), M)
     gx, gy = np.gradient(H, axis=1) * px, np.gradient(H, axis=0) * px                    # slope per cm
+    from concurrent.futures import ThreadPoolExecutor
+    Qh = np.abs(P * [1, 0, 0]) + P * [0, 1, 1]; hi = np.flatnonzero((bare > .05) | ((P[:, 2] > 56) & (P[:, 1] < -5)))
+    def exact(k):
+        p = P[k].astype(float)
+        for _ in range(2): g = S.grad(S.body_sdf, p, .012); p -= np.clip(S.body_sdf(p), -.15, .15)[:, None] * g
+        return S.grad(S.body_sdf, p, .012)
+    with ThreadPoolExecutor(4) as ex: G = np.concatenate(list(ex.map(exact, np.array_split(hi, max(1, len(hi) // 40000)))))
+    Tg = ip(LT[tl])[hi]; Nh = N[hi]; Tg -= Nh * np.einsum("ij,ij->i", Tg, Nh)[:, None]; Tg /= np.maximum(np.linalg.norm(Tg, axis=1, keepdims=True), 1e-6); Bt = np.cross(Nh, Tg) * LS[tl][T[hi], 0][:, None]
+    tz = np.clip(np.einsum("ij,ij->i", G, Nh), .25, 1); fade = np.clip(bare[hi] * 1.4 + .15, 0, 1); ok = (np.einsum("ij,ij->i", G, Nh) > .2) * fade
+    ex_, ey_ = np.zeros(size * size, np.float32), np.zeros(size * size, np.float32); ex_[I[hi]] = -np.einsum("ij,ij->i", G, Tg) / tz * ok; ey_[I[hi]] = -np.einsum("ij,ij->i", G, Bt) / tz * ok
+    gx += np.clip(ex_, -2, 2).reshape(size, size); gy += np.clip(ey_, -2, 2).reshape(size, size); log("surface detail", len(hi), "texels")
     nm = np.dstack([-gx, -gy, np.ones_like(gx)]); nm /= np.linalg.norm(nm, axis=2, keepdims=True); nm[~M] = nm[~M]
     half = lambda a: a.reshape(size // 2, 2, size // 2, 2, -1).mean((1, 3)) if size > 2048 else a          # these two ship at 2K
     dx = half(nm); dx /= np.linalg.norm(dx, axis=2, keepdims=True); dx[..., 1] *= -1; save_png(up(dx * .5 + .5), "T_Sifaka_Body_Normal", "Textures")      # DirectX style, as Unreal expects
-    rough = .86 * fur + bare * .62; rough = rough * (1 - wet) + wet * .34; rough = np.where(nail > .5, .38, rough) + .03 * np.clip(fine, -2, 2) * fur
+    rough = .86 * fur + bare * .62; rough = rough * (1 - wet) + wet * .46; rough = np.where(nail > .5, .38, rough) + .03 * np.clip(fine, -2, 2) * fur
+    rough = np.where((S.nostril(Qh) < .05) & (P[:, 1] < -7.6), .92, rough)
     orm = np.zeros((size * size, 3), np.float32); orm[I, 0] = ao; orm[I, 1] = rough
     save_png(up(half(TX.fill(orm.reshape(size, size, 3), M))), "T_Sifaka_Body_ORM", "Textures"); log("maps saved")
 
@@ -352,8 +396,10 @@ def tile_of(P, N, rng):
     import sifaka_textures as TX
     n = len(P); base = [t[1] * .4 + t[2] * .6 for t in TX.TILES]
     c, bare, _, _ = TX.base_color(P, N, rng.normal(0, .12, n)); d = np.stack([np.linalg.norm(c - b, axis=1) for b in base], 1) + rng.normal(0, .028, (n, len(base)))
-    Q = np.abs(P[:, 0]); face = (P[:, 2] > 57.5) & (P[:, 1] < 0); d[face, 2:6] += 9; d[face & (c.mean(1) < .75), 1] += 9      # no browns on the face
-    ear = S.ear_mask(P) > .2; d[~face, 7] += 9; d[~face & ~ear, 6] += 9                                             # and no mask colours off it
+    Q = np.abs(P[:, 0]); face = (P[:, 2] > 56.5) & (P[:, 1] < 0); d[face, 3:6] += 9; d[face & (c.mean(1) < .75), 1] += 9      # no browns on the face
+    ear = S.ear_mask(P) > .2; d[~face & ~ear, 6] += 9                                             # and no mask colours off it
+    dk, br = S.face_masks(P)[:2]; mask = np.maximum(dk, br); d[:, :3] += rng.normal(0, .05, (n, 3))      # dither the white-to-tan fade
+    d[mask > .35, :6] += 9; digits = ((P[:, 2] < 34) & (Q > 9)) | (P[:, 2] < 3.2); d[(mask <= .35) & ~digits, 7] += 9; d[digits & (c.max(1) < .72), 1:3] += 9; d[(mask <= .35) & ~ear, 6] += 9
     return np.argmin(d, 1), bare
 
 
@@ -366,7 +412,7 @@ def cards(count):
     # oversample, then thin to an even spread that is denser where the fur is short
     k = rng.choice(len(T), 26 * count, p=A / A.sum()); r = rng.random((len(k), 2)); fl = r.sum(1) > 1; r[fl] = 1 - r[fl]; w = np.c_[1 - r.sum(1), r]
     P = np.einsum("ij,ijk->ik", w, V[T[k]]); N = np.einsum("ij,ijk->ik", w, VN[T[k]]); N /= np.linalg.norm(N, axis=1, keepdims=True)
-    L = S.fur_length(P, N); tile, bare = tile_of(P, N, rng); ok = (L > .16) & (bare < .3); P, N, L, tile = P[ok], N[ok], L[ok], tile[ok]
+    L = S.fur_length(P, N); tile, bare = tile_of(P, N, rng); ok = (L > .16) & (bare < .3) & (S.ear_mask(P) < .02); P, N, L, tile = P[ok], N[ok], L[ok], tile[ok]
     lo, hi = .05, 2.0
     from scipy.spatial import cKDTree
     def thin(q):
@@ -430,7 +476,7 @@ def material(kind):
     elif kind == "fur":
         L(c.outputs[1], b.inputs["Alpha"]); b.inputs["Roughness"].default_value = .78; b.inputs["Specular IOR Level"].default_value = .22; m.surface_render_method = "DITHERED"
     else:
-        b.inputs["Roughness"].default_value = .06; b.inputs["Specular IOR Level"].default_value = .6
+        b.inputs["Roughness"].default_value = .06; b.inputs["Specular IOR Level"].default_value = .38
     return m
 
 
@@ -455,18 +501,18 @@ def mouth_meshes():
     out = []; rings, seg = 9, 10; V, F = [], []
     for i in range(rings):
         t = i / (rings - 1); y = -5.3 - 2.55 * t; w = .74 * np.sqrt(max(1 - (t * 1.02 - .02) ** 6, .0)) + .02; h = .15 * np.sqrt(max(1 - t ** 5, 0)) + .02
-        for k in range(seg): a = 2 * np.pi * k / seg; V.append((w * np.cos(a), y, 57.52 + h * np.sin(a) - .06 * np.cos(a) ** 2))
+        for k in range(seg): a = 2 * np.pi * k / seg; V.append((w * np.cos(a), y, S.MOUTH_Z - .18 + h * np.sin(a) - .06 * np.cos(a) ** 2))
     for i in range(rings - 1):
         for k in range(seg): F.append([i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k])
-    F.append([(rings - 1) * seg + k for k in range(seg)]); out.append((np.array(V), F, (.04, .04), "jaw"))
+    F.append([(rings - 1) * seg + k for k in range(seg)]); out.append((S.unmuz(V), F, (.04, .04), "jaw"))
     for up, bone in ((-1, "head"), (1, "jaw")):
         V, F = [], []
         for x in np.linspace(-.8, .8, 9):
             y = -7.32 + 1.15 * (abs(x) / .9) ** 2.2; can = .62 < abs(x) < .78; ln = (.28 if can else .14); w = .085 if can else .075
-            z = -S._mouth_mid(np.array([[x, y, 0.0]]))[0] - up * (.37 if can else .25); o = len(V)
+            z = -S._mid_q(np.array([[x, y, 0.0]]))[0] - up * (.37 if can else .25); o = len(V)
             V += [(x - w, y - w, z), (x + w, y - w, z), (x + w, y + w, z), (x - w, y + w, z), (x, y - .02, z + up * ln)]
             f = [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]; F += [[o + i for i in (t if up > 0 else t[::-1])] for t in f]
-        out.append((np.array(V), F, (.96, .04), bone))
+        out.append((S.unmuz(V), F, (.96, .04), bone))
     return out
 
 
@@ -538,7 +584,7 @@ def body_weights(rig, ob):
     def claim(bone, w): W[:] = W * (1 - w[:, None]); W[:, ix[bone]] += w
     hb = ix["head"]; hd = S.sst(56.4, 59.0, V[:, 2] - .35 * np.clip(V[:, 1], -4, 5)); W *= (1 - hd)[:, None]; W[:, hb] += hd
     h = S._mouth_mid(Q); y, z = V[:, 1], V[:, 2]; band = .05 + .7 * np.clip((y + 5.9) / 1.6, 0, 1)
-    claim("jaw", S.sst(band, -band, h) * S.sst(-3.4, -5.7, y) * S.sst(55.3, 56.5, z) * (z < 59))
+    claim("jaw", S.sst(band, -band, h) * S.sst(-3.4, -5.7, y) * S.sst(54.8, 56.0, z) * (z < 58.6))
     claim("nose", S.sst(1.5, .3, np.linalg.norm(Q - S.NOSE, axis=1)) * (h > .1))
     for side, s in S.SIDES:
         m = np.array([s, 1, 1.0]); q = V * m - S.EYE_C; ax = S.EYE_AX; r = S.nrm(np.cross([0, 0, 1.0], ax)); u = np.cross(ax, r); zz, X, Y = q @ ax, q @ r, q @ u
@@ -553,10 +599,10 @@ def limit(W, k=4):
 
 
 def close_lips(ob):
-    """Bring the lips together at rest. The gap is modelled slightly open so the remesh and jaw weights stay clean."""
+    """Bring the lips together at rest, overlapping by a hair so no light shows between them. The gap is modelled slightly open so the remesh and jaw weights stay clean."""
     me = ob.data; V = np.array([v.co[:] for v in me.vertices]); Q = np.abs(V * [1, 0, 0]) + V * [0, 1, 1]; h = S._mouth_mid(Q)
-    lip = S.sst(.10, .055, np.abs(h)) * (V[:, 1] < S.MOUTH_BACK + .1) * S.sst(-.05, .12, S.sd_ellipsoid(Q, S.A([0, -6.75, 57.78]), S.A([1.0, 1.25, .34])))
-    V[:, 2] -= h * lip * .97; me.vertices.foreach_set("co", V.ravel()); me.update(); log("lips closed:", int((lip > .5).sum()), "vertices")
+    lip = S.sst(.30, .16, np.abs(h)) * S.sst(S.MOUTH_BACK + .45, S.MOUTH_BACK + .05, V[:, 1]) * S.sst(-.05, .12, S.sd_ellipsoid(S.muz(Q), *S.CAVITY))
+    V[:, 2] -= lip * (h + .014 * np.sign(h) * S.sst(.015, .05, np.abs(h))); me.vertices.foreach_set("co", V.ravel()); me.update(); log("lips closed:", int((lip > .5).sum()), "vertices")
 
 
 def set_weights(ob, names, W, rig):
@@ -688,4 +734,4 @@ def rig_stage():
 if STAGE == "rig": rig_stage(); sys.exit(0)
 if STAGE == "look": look(); sys.exit(0)
 if STAGE == "bake": bake(2048 if "--draft" in argv else 4096); sys.exit(0)
-if STAGE == "cards": cards(int(argv[argv.index("--cards") + 1]) if "--cards" in argv else 14000); sys.exit(0)
+if STAGE == "cards": cards(int(argv[argv.index("--cards") + 1]) if "--cards" in argv else 11200); sys.exit(0)

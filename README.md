@@ -272,7 +272,7 @@ rounded helm console with a steering wheel and throttle. Kai sits on the stern s
 
 ![Sifaka clinging to a trunk](sifaka/Preview_Reference_Pose.png)
 
-A realistic lemur matched to a reference photo: 98% quad skin, about 14,000 fur cards groomed along the coat, a 4K colour map with strands painted along the fur direction, 115 bones (fingers, toes, tail, ears, jaw, eyelids), an IK control rig in Blender, and four levels of detail from 82,304 to 3,274 triangles.
+A realistic lemur matched to a reference photo: 94% quad skin, about 11,300 fur cards groomed along the coat, a 4K colour map with strands painted along the fur direction, 115 bones (fingers, toes, tail, ears, jaw, eyelids), an IK control rig in Blender, and four levels of detail from 89,636 to 4,584 triangles.
 
 | Script | What it does |
 |---|---|

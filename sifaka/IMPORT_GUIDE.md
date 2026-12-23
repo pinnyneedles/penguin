@@ -1,6 +1,6 @@
 # Coquerel's sifaka: import into Unreal Engine 5
 
-A realistic, fully rigged Coquerel's sifaka built to match a reference photo: white plush coat, near-black chestnut arms, bib and thigh strips with orange fringes, black leather mask, pale speckled blaze and yellow eyes. The fur is made of layered cards, so the outline is genuinely furry.
+A realistic, fully rigged Coquerel's sifaka built to match a reference photo: white plush coat, near-black chestnut arms, bib and thigh strips with orange fringes, slate-grey mask, pale blaze, comma-shaped nostrils, bare black ears and amber eyes. The fur is made of layered cards, so the outline is genuinely furry.
 
 > The FBX files were checked by re-importing them into a clean Blender scene (`Reference/verify_report.json`). They were not run inside an Unreal project, so each step ends with something to check. Option names vary a little between engine versions.
 
@@ -16,10 +16,10 @@ A realistic, fully rigged Coquerel's sifaka built to match a reference photo: wh
 
 | Level | Triangles | Suggested screen size |
 |---|---|---|
-| `SK_Sifaka` | 82,304 (32,500 skin, 47,884 fur, the rest eyes and mouth) | 1.0 |
-| `SK_Sifaka_LOD1` | 40,171 | 0.45 |
-| `SK_Sifaka_LOD2` | 15,779 | 0.2 |
-| `SK_Sifaka_LOD3` | 3,274 (no fur cards) | 0.08 |
+| `SK_Sifaka` | 89,636 (47,052 skin, 40,664 fur, the rest eyes and mouth) | 1.0 |
+| `SK_Sifaka_LOD1` | 44,000 | 0.45 |
+| `SK_Sifaka_LOD2` | 17,726 | 0.2 |
+| `SK_Sifaka_LOD3` | 4,584 (no fur cards) | 0.08 |
 
 115 bones, at most 4 influences per vertex, 3 materials. The animal stands 67 cm tall in its half-crouched bind pose.
 
@@ -50,7 +50,7 @@ Import everything in `Content/Textures`.
 - Roughness 0.78, Specular 0.2
 - For softer fur in close-ups, use the **Hair** shading model instead, with Scatter around 0.6.
 
-**`M_Sifaka_Eye`**: Default Lit, Base Color, Roughness 0.06, Specular 0.6. It also colours the tongue and teeth.
+**`M_Sifaka_Eye`**: Default Lit, Base Color, Roughness 0.06, Specular 0.38. It also colours the tongue and teeth.
 
 If the fur looks speckled with small shadows, untick **Cast Shadow** on the fur section of the mesh (Asset Details → LOD0 → Sections). The skin beneath still casts the full shadow.
 

@@ -2,8 +2,8 @@
  "bones": 115,
  "lods": {
   "SK_Sifaka": {
-   "vertices": 92950,
-   "triangles": 82304,
+   "vertices": 87896,
+   "triangles": 89636,
    "materials": [
     "M_Sifaka_Body",
     "M_Sifaka_Fur",
@@ -11,8 +11,8 @@
    ]
   },
   "SK_Sifaka_LOD1": {
-   "vertices": 44998,
-   "triangles": 40171,
+   "vertices": 42735,
+   "triangles": 44000,
    "materials": [
     "M_Sifaka_Body",
     "M_Sifaka_Fur",
@@ -20,8 +20,8 @@
    ]
   },
   "SK_Sifaka_LOD2": {
-   "vertices": 16775,
-   "triangles": 15779,
+   "vertices": 16254,
+   "triangles": 17726,
    "materials": [
     "M_Sifaka_Body",
     "M_Sifaka_Fur",
@@ -29,17 +29,17 @@
    ]
   },
   "SK_Sifaka_LOD3": {
-   "vertices": 1733,
-   "triangles": 3274,
+   "vertices": 2388,
+   "triangles": 4584,
    "materials": [
     "M_Sifaka_Body",
     "M_Sifaka_Eye"
    ]
   }
  },
- "body_quads": 16078,
- "body_faces": 16422,
- "cards": 13869,
+ "body_quads": 22794,
+ "body_faces": 24258,
+ "cards": 11314,
  "lid_close_deg": {
   "upper": -50.0,
   "lower": 33.0
