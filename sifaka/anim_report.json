@@ -3,13 +3,30 @@
   "frames": 240,
   "seconds": 8.0,
   "loop": true,
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     240
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     240
+    ]
+   ]
+  },
   "ik_error_cm": {
    "CTRL_hand_l": 0.0,
    "CTRL_hand_r": 0.0,
    "CTRL_foot_l": 0.0,
    "CTRL_foot_r": 0.0
   },
-  "foot_slide_cm": 0.0,
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0
+  },
   "loop_seam_cm": 0.0,
   "loop_speed_step_cm": 0.0079,
   "sharpest_joint_changes_deg": [
@@ -64,7 +81,8 @@
   ],
   "lowest_skin_cm": [
    -0.31,
-   60
+   60,
+   "toe4_03_l"
   ],
   "deepest_clip_cm": {}
  },
@@ -72,13 +90,41 @@
   "frames": 78,
   "seconds": 2.6,
   "loop": false,
+  "root_motion_cm": 132.0,
+  "takeoff_frame": 25,
+  "landing_frame": 43,
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     25
+    ],
+    [
+     43,
+     78
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     25
+    ],
+    [
+     43,
+     78
+    ]
+   ]
+  },
   "ik_error_cm": {
    "CTRL_hand_l": 0.0,
    "CTRL_hand_r": 0.0,
    "CTRL_foot_l": 0.0,
    "CTRL_foot_r": 0.0
   },
-  "foot_slide_cm": 0.0001,
+  "contact_slide_cm": {
+   "foot_l": 0.0001,
+   "foot_r": 0.0
+  },
   "sharpest_joint_changes_deg": [
    [
     39.0,
@@ -131,20 +177,1261 @@
   ],
   "lowest_skin_cm": [
    -0.67,
-   17
-  ],
-  "ground_gap_cm": [
-   0.17,
-   0.11
+   17,
+   "toe4_03_l"
   ],
   "deepest_clip_cm": {
    "arm_l": [
     0.26,
-    22
+    22,
+    "thumb_03_l",
+    "thigh_l"
+   ]
+  }
+ },
+ "AN_Sifaka_Quad_Idle": {
+  "frames": 180,
+  "seconds": 6.0,
+  "loop": true,
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     180
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     180
+    ]
+   ],
+   "hand_l": [
+    [
+     0,
+     180
+    ]
+   ],
+   "hand_r": [
+    [
+     0,
+     180
+    ]
    ]
   },
-  "root_motion_cm": 132.0,
-  "takeoff_frame": 25,
-  "landing_frame": 43
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0,
+   "hand_l": 0.0,
+   "hand_r": 0.0
+  },
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 0.0165,
+  "sharpest_joint_changes_deg": [
+   [
+    16.8,
+    "ear_r",
+    128,
+    16.8
+   ],
+   [
+    16.8,
+    "ear_l",
+    50,
+    16.8
+   ],
+   [
+    4.9,
+    "eye_l",
+    107,
+    7.8
+   ],
+   [
+    4.4,
+    "eye_r",
+    107,
+    7.3
+   ],
+   [
+    3.8,
+    "nose",
+    84,
+    2.5
+   ],
+   [
+    1.0,
+    "neck_01",
+    21,
+    3.0
+   ],
+   [
+    0.5,
+    "upperarm_l",
+    28,
+    1.5
+   ],
+   [
+    0.4,
+    "upperarm_r",
+    21,
+    1.4
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.24,
+   81,
+   "ring_03_r"
+  ],
+  "deepest_clip_cm": {}
+ },
+ "AN_Sifaka_Quad_Walk": {
+  "frames": 28,
+  "seconds": 0.933,
+  "loop": true,
+  "speed": [
+   0,
+   -36.0,
+   0
+  ],
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     17
+    ],
+    [
+     28,
+     28
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     3
+    ],
+    [
+     14,
+     28
+    ]
+   ],
+   "hand_l": [
+    [
+     0,
+     9
+    ],
+    [
+     21,
+     28
+    ]
+   ],
+   "hand_r": [
+    [
+     7,
+     23
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.002,
+   "CTRL_hand_r": 0.002,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0,
+   "hand_l": 0.0,
+   "hand_r": 0.0
+  },
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 1.3378,
+  "sharpest_joint_changes_deg": [
+   [
+    19.8,
+    "lowerarm_r",
+    7,
+    19.4
+   ],
+   [
+    19.8,
+    "lowerarm_l",
+    21,
+    19.4
+   ],
+   [
+    11.2,
+    "upperarm_r",
+    7,
+    17.8
+   ],
+   [
+    11.2,
+    "upperarm_l",
+    21,
+    17.8
+   ],
+   [
+    10.1,
+    "ring_03_r",
+    24,
+    17.6
+   ],
+   [
+    10.1,
+    "ring_03_l",
+    10,
+    17.6
+   ],
+   [
+    10.1,
+    "ring_02_r",
+    24,
+    17.6
+   ],
+   [
+    10.1,
+    "ring_02_l",
+    10,
+    17.6
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.74,
+   13,
+   "ring_03_l"
+  ],
+  "deepest_clip_cm": {
+   "arm_l": [
+    0.55,
+    10,
+    "lowerarm_l",
+    "thigh_l"
+   ],
+   "arm_r": [
+    0.56,
+    24,
+    "lowerarm_r",
+    "thigh_r"
+   ]
+  }
+ },
+ "AN_Sifaka_Quad_Run": {
+  "frames": 15,
+  "seconds": 0.5,
+  "loop": true,
+  "speed": [
+   0,
+   -150.0,
+   0
+  ],
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     4
+    ],
+    [
+     15,
+     15
+    ]
+   ],
+   "foot_r": [
+    [
+     2,
+     5
+    ]
+   ],
+   "hand_l": [
+    [
+     8,
+     11
+    ]
+   ],
+   "hand_r": [
+    [
+     9,
+     12
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.001,
+   "CTRL_hand_r": 0.002,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0,
+   "hand_l": 0.0001,
+   "hand_r": 0.0
+  },
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 3.7991,
+  "sharpest_joint_changes_deg": [
+   [
+    25.1,
+    "upperarm_l",
+    7,
+    23.0
+   ],
+   [
+    23.6,
+    "lowerarm_l",
+    7,
+    32.5
+   ],
+   [
+    18.8,
+    "ball_r",
+    6,
+    22.1
+   ],
+   [
+    18.0,
+    "foot_r",
+    3,
+    15.4
+   ],
+   [
+    17.6,
+    "lowerarm_r",
+    13,
+    22.3
+   ],
+   [
+    16.1,
+    "foot_l",
+    4,
+    19.9
+   ],
+   [
+    15.9,
+    "ball_l",
+    4,
+    23.7
+   ],
+   [
+    15.3,
+    "hand_l",
+    3,
+    18.1
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.57,
+   9,
+   "thumb_03_r"
+  ],
+  "deepest_clip_cm": {
+   "arm_l": [
+    0.72,
+    0,
+    "lowerarm_l",
+    "thigh_l"
+   ],
+   "arm_r": [
+    0.99,
+    2,
+    "lowerarm_r",
+    "spine_02"
+   ]
+  }
+ },
+ "AN_Sifaka_Stand_To_Quad": {
+  "frames": 26,
+  "seconds": 0.867,
+  "loop": false,
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     26
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     26
+    ]
+   ],
+   "hand_l": [
+    [
+     15,
+     26
+    ]
+   ],
+   "hand_r": [
+    [
+     16,
+     26
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.002,
+   "CTRL_hand_r": 0.002,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0,
+   "hand_l": 0.0002,
+   "hand_r": 0.0001
+  },
+  "sharpest_joint_changes_deg": [
+   [
+    35.0,
+    "lowerarm_l",
+    15,
+    22.7
+   ],
+   [
+    30.1,
+    "lowerarm_r",
+    16,
+    26.4
+   ],
+   [
+    27.2,
+    "upperarm_l",
+    15,
+    24.0
+   ],
+   [
+    24.2,
+    "upperarm_r",
+    16,
+    22.2
+   ],
+   [
+    19.8,
+    "hand_l",
+    15,
+    16.0
+   ],
+   [
+    19.2,
+    "hand_r",
+    16,
+    18.0
+   ],
+   [
+    5.7,
+    "lowerarm_twist_01_r",
+    16,
+    6.5
+   ],
+   [
+    4.6,
+    "lowerarm_twist_01_l",
+    15,
+    6.4
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.33,
+   3,
+   "toe4_03_r"
+  ],
+  "deepest_clip_cm": {
+   "arm_l": [
+    0.1,
+    14,
+    "lowerarm_l",
+    "thigh_l"
+   ],
+   "arm_r": [
+    1.28,
+    14,
+    "lowerarm_r",
+    "thigh_r"
+   ]
+  }
+ },
+ "AN_Sifaka_Quad_To_Stand": {
+  "frames": 26,
+  "seconds": 0.867,
+  "loop": false,
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     26
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     26
+    ]
+   ],
+   "hand_l": [
+    [
+     0,
+     5
+    ]
+   ],
+   "hand_r": [
+    [
+     0,
+     6
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0,
+   "hand_l": 0.0001,
+   "hand_r": 0.0
+  },
+  "sharpest_joint_changes_deg": [
+   [
+    31.9,
+    "lowerarm_r",
+    6,
+    25.0
+   ],
+   [
+    21.6,
+    "lowerarm_l",
+    5,
+    18.1
+   ],
+   [
+    19.9,
+    "hand_r",
+    6,
+    12.0
+   ],
+   [
+    19.8,
+    "upperarm_r",
+    6,
+    13.0
+   ],
+   [
+    17.0,
+    "upperarm_l",
+    5,
+    15.6
+   ],
+   [
+    14.3,
+    "hand_l",
+    5,
+    11.7
+   ],
+   [
+    4.8,
+    "ring_03_r",
+    6,
+    4.8
+   ],
+   [
+    4.8,
+    "ring_03_l",
+    5,
+    4.8
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.33,
+   17,
+   "toe4_03_r"
+  ],
+  "deepest_clip_cm": {
+   "arm_l": [
+    0.31,
+    8,
+    "lowerarm_l",
+    "thigh_l"
+   ]
+  }
+ },
+ "AN_Sifaka_Hop_Left": {
+  "frames": 22,
+  "seconds": 0.733,
+  "loop": true,
+  "speed": [
+   120.0,
+   0,
+   0
+  ],
+  "contacts": {
+   "foot_l": [
+    [
+     3,
+     9
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     7
+    ],
+    [
+     22,
+     22
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0
+  },
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 5.9437,
+  "sharpest_joint_changes_deg": [
+   [
+    22.3,
+    "calf_l",
+    10,
+    20.9
+   ],
+   [
+    19.2,
+    "foot_r",
+    5,
+    31.0
+   ],
+   [
+    17.8,
+    "calf_r",
+    1,
+    31.7
+   ],
+   [
+    16.9,
+    "foot_l",
+    7,
+    27.7
+   ],
+   [
+    15.7,
+    "ball_r",
+    5,
+    19.1
+   ],
+   [
+    14.2,
+    "thigh_l",
+    10,
+    16.6
+   ],
+   [
+    13.4,
+    "ball_l",
+    7,
+    20.3
+   ],
+   [
+    10.0,
+    "thigh_r",
+    1,
+    16.5
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.45,
+   9,
+   "toe4_03_r"
+  ],
+  "deepest_clip_cm": {}
+ },
+ "AN_Sifaka_Hop_Right": {
+  "frames": 22,
+  "seconds": 0.733,
+  "loop": true,
+  "speed": [
+   -120.0,
+   0,
+   0
+  ],
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     7
+    ],
+    [
+     22,
+     22
+    ]
+   ],
+   "foot_r": [
+    [
+     3,
+     9
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0
+  },
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 5.9437,
+  "sharpest_joint_changes_deg": [
+   [
+    22.3,
+    "calf_r",
+    10,
+    20.9
+   ],
+   [
+    19.2,
+    "foot_l",
+    5,
+    31.0
+   ],
+   [
+    17.8,
+    "calf_l",
+    1,
+    31.7
+   ],
+   [
+    16.9,
+    "foot_r",
+    7,
+    27.7
+   ],
+   [
+    15.7,
+    "ball_l",
+    5,
+    19.1
+   ],
+   [
+    14.2,
+    "thigh_r",
+    10,
+    16.6
+   ],
+   [
+    13.4,
+    "ball_r",
+    7,
+    20.3
+   ],
+   [
+    10.0,
+    "thigh_l",
+    1,
+    16.5
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.45,
+   9,
+   "toe4_03_l"
+  ],
+  "deepest_clip_cm": {}
+ },
+ "AN_Sifaka_Climb_Idle": {
+  "frames": 180,
+  "seconds": 6.0,
+  "loop": true,
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     180
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     180
+    ]
+   ],
+   "hand_l": [
+    [
+     0,
+     180
+    ]
+   ],
+   "hand_r": [
+    [
+     0,
+     180
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.002,
+   "CTRL_hand_r": 0.002,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0,
+   "hand_l": 0.0017,
+   "hand_r": 0.0011
+  },
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 0.0083,
+  "sharpest_joint_changes_deg": [
+   [
+    16.8,
+    "ear_r",
+    132,
+    16.8
+   ],
+   [
+    16.8,
+    "ear_l",
+    52,
+    16.8
+   ],
+   [
+    5.6,
+    "upperarm_r",
+    158,
+    5.7
+   ],
+   [
+    5.5,
+    "eye_l",
+    108,
+    8.9
+   ],
+   [
+    4.9,
+    "eye_r",
+    108,
+    8.2
+   ],
+   [
+    4.0,
+    "lowerarm_l",
+    158,
+    4.9
+   ],
+   [
+    3.3,
+    "upperarm_l",
+    158,
+    4.9
+   ],
+   [
+    2.6,
+    "lowerarm_r",
+    158,
+    2.8
+   ]
+  ],
+  "lowest_skin_cm": [
+   22.0,
+   139,
+   "foot_l"
+  ],
+  "deepest_in_trunk_cm": {
+   "head": [
+    0.12,
+    106
+   ],
+   "trunk of body": [
+    -0.38,
+    108
+   ]
+  },
+  "deepest_clip_cm": {}
+ },
+ "AN_Sifaka_Climb_Up": {
+  "frames": 26,
+  "seconds": 0.867,
+  "loop": true,
+  "speed": [
+   0,
+   0,
+   30.0
+  ],
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     4
+    ],
+    [
+     15,
+     26
+    ]
+   ],
+   "foot_r": [
+    [
+     2,
+     17
+    ]
+   ],
+   "hand_l": [
+    [
+     0,
+     16
+    ],
+    [
+     26,
+     26
+    ]
+   ],
+   "hand_r": [
+    [
+     0,
+     3
+    ],
+    [
+     13,
+     26
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.002,
+   "CTRL_hand_r": 0.002,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0,
+   "hand_l": 0.0019,
+   "hand_r": 0.0019
+  },
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 1.2103,
+  "sharpest_joint_changes_deg": [
+   [
+    7.3,
+    "hand_r",
+    13,
+    11.4
+   ],
+   [
+    7.0,
+    "lowerarm_r",
+    13,
+    9.0
+   ],
+   [
+    6.5,
+    "upperarm_r",
+    13,
+    12.1
+   ],
+   [
+    6.1,
+    "ring_03_r",
+    13,
+    6.3
+   ],
+   [
+    6.1,
+    "ring_02_r",
+    13,
+    6.3
+   ],
+   [
+    6.1,
+    "ring_01_r",
+    13,
+    6.3
+   ],
+   [
+    6.1,
+    "pinky_03_r",
+    13,
+    6.3
+   ],
+   [
+    6.1,
+    "pinky_02_r",
+    13,
+    6.3
+   ]
+  ],
+  "lowest_skin_cm": [
+   14.76,
+   18,
+   "foot_r"
+  ],
+  "deepest_in_trunk_cm": {
+   "head": [
+    0.09,
+    0
+   ],
+   "trunk of body": [
+    -0.46,
+    13
+   ]
+  },
+  "deepest_clip_cm": {}
+ },
+ "AN_Sifaka_Jump_Start": {
+  "frames": 20,
+  "seconds": 0.667,
+  "loop": false,
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     11
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     11
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0
+  },
+  "sharpest_joint_changes_deg": [
+   [
+    48.9,
+    "lowerarm_l",
+    2,
+    29.8
+   ],
+   [
+    43.9,
+    "calf_r",
+    12,
+    54.0
+   ],
+   [
+    43.9,
+    "calf_l",
+    12,
+    54.0
+   ],
+   [
+    30.6,
+    "ball_r",
+    11,
+    24.6
+   ],
+   [
+    30.6,
+    "ball_l",
+    11,
+    24.6
+   ],
+   [
+    28.6,
+    "lowerarm_r",
+    1,
+    23.3
+   ],
+   [
+    27.3,
+    "foot_r",
+    12,
+    32.4
+   ],
+   [
+    27.3,
+    "foot_l",
+    12,
+    32.4
+   ]
+  ],
+  "lowest_skin_cm": [
+   -5.3,
+   12,
+   "toe4_03_l"
+  ],
+  "deepest_clip_cm": {}
+ },
+ "AN_Sifaka_Jump_Fall": {
+  "frames": 24,
+  "seconds": 0.8,
+  "loop": true,
+  "contacts": {},
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {},
+  "loop_seam_cm": 0.0,
+  "loop_speed_step_cm": 0.3542,
+  "sharpest_joint_changes_deg": [
+   [
+    5.5,
+    "lowerarm_r",
+    11,
+    8.0
+   ],
+   [
+    5.5,
+    "lowerarm_l",
+    3,
+    8.0
+   ],
+   [
+    3.4,
+    "upperarm_l",
+    3,
+    5.3
+   ],
+   [
+    3.3,
+    "upperarm_r",
+    11,
+    5.2
+   ],
+   [
+    2.1,
+    "hand_r",
+    11,
+    3.0
+   ],
+   [
+    2.1,
+    "hand_l",
+    3,
+    2.9
+   ],
+   [
+    0.9,
+    "calf_r",
+    18,
+    3.5
+   ],
+   [
+    0.9,
+    "calf_l",
+    18,
+    3.5
+   ]
+  ],
+  "lowest_skin_cm": [
+   2.31,
+   6,
+   "foot_l"
+  ],
+  "deepest_clip_cm": {}
+ },
+ "AN_Sifaka_Jump_Land": {
+  "frames": 35,
+  "seconds": 1.167,
+  "loop": false,
+  "contacts": {
+   "foot_l": [
+    [
+     0,
+     35
+    ]
+   ],
+   "foot_r": [
+    [
+     0,
+     35
+    ]
+   ]
+  },
+  "ik_error_cm": {
+   "CTRL_hand_l": 0.0,
+   "CTRL_hand_r": 0.0,
+   "CTRL_foot_l": 0.0,
+   "CTRL_foot_r": 0.0
+  },
+  "contact_slide_cm": {
+   "foot_l": 0.0,
+   "foot_r": 0.0
+  },
+  "sharpest_joint_changes_deg": [
+   [
+    29.5,
+    "calf_r",
+    1,
+    49.3
+   ],
+   [
+    29.5,
+    "calf_l",
+    1,
+    49.3
+   ],
+   [
+    16.4,
+    "foot_r",
+    1,
+    27.8
+   ],
+   [
+    16.4,
+    "foot_l",
+    1,
+    27.8
+   ],
+   [
+    11.0,
+    "thigh_r",
+    1,
+    25.2
+   ],
+   [
+    11.0,
+    "thigh_l",
+    1,
+    25.2
+   ],
+   [
+    9.5,
+    "tail_06",
+    2,
+    13.2
+   ],
+   [
+    8.0,
+    "tail_07",
+    3,
+    11.2
+   ]
+  ],
+  "lowest_skin_cm": [
+   -0.36,
+   2,
+   "toe4_03_l"
+  ],
+  "deepest_clip_cm": {}
  }
 }

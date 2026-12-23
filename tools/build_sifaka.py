@@ -644,7 +644,7 @@ def controls(rig):
         for low, c, pole in (("lowerarm", "CTRL_hand", "CTRL_elbow"), ("calf", "CTRL_foot", "CTRL_knee")):
             k = con(b(low), "IK", subtarget=b(c), chain_count=2, use_stretch=False); k.pole_target = rig; k.pole_subtarget = b(pole); k.pole_angle = pole_angle(rig, b(low), b(pole))
         for d in ("hand", "foot"): con(b(d), "COPY_ROTATION", subtarget=b("CTRL_" + d))
-        con(b("lowerarm_twist_01"), "COPY_ROTATION", subtarget=b("hand"), use_x=False, use_z=False, target_space="LOCAL", owner_space="LOCAL", influence=.5)
+        con(b("lowerarm_twist_01"), "COPY_ROTATION", subtarget=b("hand"), use_x=False, use_z=False, target_space="LOCAL", owner_space="LOCAL", influence=.5, euler_order="XZY")
         for f in S.HAND:
             for j in (1, 2, 3): curl(b(f"{f}_0{j}"), b("CTRL_fingers"), .55 if f == "thumb" else 1)
         for f in S.FOOT:

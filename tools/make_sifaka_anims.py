@@ -16,7 +16,7 @@ from scipy.interpolate import CubicHermiteSpline, PchipInterpolator
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sifaka_geometry as S
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "sifaka")
-FPS, G = 30, 980.0
+FPS, G, KNUCKLE = 30, 980.0, 3.9
 A = lambda *v: np.array(v, float)
 rig = None; REST, PAR, ORDER = {}, {}, []
 
@@ -79,7 +79,7 @@ def idle():
                   ch=(3.0 + L - 1.1 * b, y2 * .20 + x * .8, x * .9), hd=(float(pit(t)[0]) - 1.0 * sniff + .4 * lag, y, float(rol(t)[0])),
                   look=(float(eye(t)[0]), -.35 * float(pit(t)[0])), blink=max(pulse(t, a, 2, 1, 3.5) for a in (27, 85, 125, 180, 215)), jaw=.02 + .02 * max(b, 0),
                   ear=(26 * (pulse(t, 60, 1.5, 0, 2.5) + .7 * pulse(t, 65, 1.5, 0, 3)) - 6 * pulse(t, 118, 5, 40, 8), 26 * (pulse(t, 154, 1.5, 0, 2.5) + .7 * pulse(t, 159, 1.5, 0, 3)) - 6 * pulse(t, 22, 5, 45, 8)),
-                  nose=5 * sniff, tail=(8 + 3 * w(t, 1, .2), 2.2 + .8 * w(t, 1, .45), 9 * w(t, 2, .05) + 5 * w(t, 1, .3)), shrug=1.6 * b)
+                  nose=5 * sniff, contact=("foot_l", "foot_r"), tail=(8 + 3 * w(t, 1, .2), 2.2 + .8 * w(t, 1, .45), 9 * w(t, 2, .05) + 5 * w(t, 1, .3)), shrug=1.6 * b)
         for s, k, f in (("l", 1, fl), ("r", -1, fr)):
             d = 1 if s == "l" else -1; h = {q: np.array(np.atleast_1d(v), float) for q, v in HAND.items()}
             h["p"] = h["p"] + A(.25 * d * w(t, 2, .1 * d), -.55 * lag + .3 * w(t, 3, .3 * d), .35 * lag + d * .22 * w(t, 2, .2)); h["c"] = f(t)
@@ -121,7 +121,7 @@ def leap():
     def state(t):
         P, C = body(t); hd = float(head(t)[0]); tp, tc = tail(t); br = math.sin(2 * math.pi * t / 48) * float(np.clip((t - 55) / 10, 0, 1) * np.clip((LEAP_N - t) / 8, 0, 1))
         st = dict(root=A(0, -DIST * np.interp(t, grid, cum), 0), pel=pelvis(t), pr=(P, 0, 0), ch=(C - 1.2 * br, 0, 0), hd=(hd, 0, 0), look=(0, float(eye(t)[0])), blink=max(pulse(t, 13, 2, 1, 3), .85 * pulse(t, DOWN - 1, 2, 2, 4)), jaw=.02 + .10 * pulse(t, UP, 4, 8, 8),
-                  ear=(float(ears(t)[0]),) * 2, nose=0, tail=(tp, tc, 0), shrug=float(shrug(t)[0]) + 1.5 * br)
+                  ear=(float(ears(t)[0]),) * 2, nose=0, contact=("foot_l", "foot_r") if t <= UP or t >= DOWN else (), tail=(tp, tc, 0), shrug=float(shrug(t)[0]) + 1.5 * br)
         for s, k in (("l", 1), ("r", -1)):
             d = .8 if k < 0 else 0                                                                      # one side trails by under a frame so the arms don't mirror exactly
             st["hand_" + s] = {q: c(t - d * float(np.clip(t / 6, 0, 1) * np.clip((LEAP_N - t) / 6, 0, 1))) for q, c in hands.items()}
@@ -133,7 +133,7 @@ def leap():
     return state, LEAP_N, False
 
 
-CLIPS = dict(idle=("AN_Sifaka_Idle", idle), leap=("AN_Sifaka_Leap", leap))
+CLIPS = dict(idle=("AN_Sifaka_Idle", idle, {}), leap=("AN_Sifaka_Leap", leap, dict(root_motion_cm=DIST, takeoff_frame=UP, landing_frame=DOWN)))      # sifaka_moves.py adds the rest
 
 
 def lift(ball, pitch):
@@ -148,6 +148,8 @@ def lift(ball, pitch):
 def load():
     global rig
     bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, "Sifaka.blend")); rig = bpy.data.objects["Armature"]
+    for s in "lr":
+        for c in rig.pose.bones["lowerarm_twist_01_" + s].constraints: c.euler_order = "XZY"                 # the default order flips when the wrist turns past 90 degrees
     for b in rig.data.bones: REST[b.name] = np.array(b.matrix_local); PAR[b.name] = b.parent.name if b.parent else None; ORDER.append(b.name)
 
 
@@ -159,7 +161,7 @@ def torso(st):
     D = {"root": np.eye(3), "pelvis": ypr(st["pr"])}; X = {"root": np.array(st["root"], float), "pelvis": np.array(st["pel"], float)}; a, c, h = (np.array(st[k], float) for k in ("pr", "ch", "hd"))
     def add(n, R): p = PAR[n]; D[n] = R; X[n] = X[p] + D[p] @ (REST[n][:3, 3] - REST[p][:3, 3])
     for i, n in enumerate(SPINE): add(n, ypr(a + (c - a) * (i + .6) / 4.6))
-    add("neck_01", ypr(c + (h - c) * .36)); add("neck_02", ypr(c + (h - c) * .72)); add("head", ypr(h)); return D, X
+    n1, n2 = st.get("neck", (.36, .72)); add("neck_01", ypr(c + (h - c) * n1)); add("neck_02", ypr(c + (h - c) * n2)); add("head", ypr(h)); return D, X
 
 
 TAILB = [f"tail_{i:02d}" for i in range(1, len(S.TAIL))]
@@ -212,14 +214,17 @@ def solve(state, N, loop):
         for n in D: put(n, X[n], D[n] @ REST[n][:3, :3])
         c0, Dc = REST["spine_05"][:3, 3], D["spine_05"]; chest = lambda p: X["spine_05"] + Dc @ (np.array(p) - c0)
         for s, k in (("l", 1), ("r", -1)):
-            m = A(k, 1, 1); n = "clavicle_" + s; put(n, chest(REST[n][:3, 3]), Dc @ ry(-k * st["shrug"]) @ REST[n][:3, :3])
-            h = st["hand_" + s]; put("CTRL_hand_" + s, chest(h["p"] * m), frame(Dc @ (h["y"] * m), Dc @ (h["z"] * m))); put("CTRL_elbow_" + s, chest(h["e"] * m), REST["CTRL_elbow_" + s][:3, :3])
+            m = A(k, 1, 1); n = "clavicle_" + s; put(n, chest(REST[n][:3, 3]), Dc @ ry(-k * np.ravel(st["shrug"])[0 if k > 0 or np.size(st["shrug"]) == 1 else 1]) @ REST[n][:3, :3])
+            h = st["hand_" + s]; E = REST["CTRL_elbow_" + s][:3, :3]
+            if h.get("world"): put("CTRL_hand_" + s, h["p"] * m, frame(h["y"] * m, h["z"] * m)); put("CTRL_elbow_" + s, M[n][:3, 3] + h["e"] * m, E)      # placed in the world: on the ground or a trunk
+            else: put("CTRL_hand_" + s, chest(h["p"] * m), frame(Dc @ (h["y"] * m), Dc @ (h["z"] * m))); put("CTRL_elbow_" + s, chest(h["e"] * m), E)
             f = st["foot_" + s]; mir = np.diag(m)
-            if f["plant"]: an, R = lift(f["ball"], f["pitch"])
+            if "y" in f: an, R = f["ankle"], frame(f["y"], f["z"]) @ np.linalg.inv(REST["CTRL_foot_l"][:3, :3])                               # gripping something
+            elif f["plant"]: an, R = lift(f["ball"], f["pitch"])
             else: an, R = f["ankle"], lift(BALL, f["pitch"])[1]
             an, R = an * m, mir @ R @ mir; put("CTRL_foot_" + s, an, R @ REST["CTRL_foot_" + s][:3, :3])
-            hip = X["pelvis"] + D["pelvis"] @ (REST["thigh_" + s][:3, 3] - REST["pelvis"][:3, 3]); out = S.nrm(rz(st["pr"][1]) @ A(k * .34, -.90, .28)); put("CTRL_knee_" + s, (hip + an) / 2 + out * 30, REST["CTRL_knee_" + s][:3, :3])
-            tR = mir @ lift(BALL, f["pitch"] + f["toe"])[1] @ mir; bx = an + R @ (REST["ball_" + s][:3, 3] - REST["foot_" + s][:3, 3]); put("foot_" + s, an, R @ REST["foot_" + s][:3, :3]); put("ball_" + s, bx, tR @ REST["ball_" + s][:3, :3])
+            hip = X["pelvis"] + D["pelvis"] @ (REST["thigh_" + s][:3, 3] - REST["pelvis"][:3, 3]); out = S.nrm(rz(st["pr"][1]) @ (np.array(f.get("knee", (.34, -.90, .28))) * m)); put("CTRL_knee_" + s, (hip + an) / 2 + out * 30, REST["CTRL_knee_" + s][:3, :3])
+            tR = R @ mir @ lift(BALL, f["toe"])[1] @ mir if "y" in f else mir @ lift(BALL, f["pitch"] + f["toe"])[1] @ mir; bx = an + R @ (REST["ball_" + s][:3, 3] - REST["foot_" + s][:3, 3]); put("foot_" + s, an, R @ REST["foot_" + s][:3, :3]); put("ball_" + s, bx, tR @ REST["ball_" + s][:3, :3])
             for n, c in (("CTRL_fingers_", h["c"]), ("CTRL_toes_", f["grip"])): B = np.eye(4); B[:3, :3] = rx(float(np.atleast_1d(c)[0])); M[n + s] = B                 # local curl
             n = "ear_" + s; put(n, X["head"] + D["head"] @ (REST[n][:3, 3] - REST["head"][:3, 3]), D["head"] @ rz(k * st["ear"][0 if k > 0 else 1]) @ rx(.25 * st["ear"][0 if k > 0 else 1]) @ REST[n][:3, :3])
         put("nose", X["head"] + D["head"] @ (REST["nose"][:3, 3] - REST["head"][:3, 3]), D["head"] @ rx(-st["nose"]) @ REST["nose"][:3, :3])
@@ -252,15 +257,24 @@ def skin(full):
     return np.array(out), W, names, [tuple(p.vertices) for p in me.polygons]
 
 
-def check(name, state, N, loop, ctrl, full):
+def contact_slip(state, N, loop, full, speed):
+    """How far a hand or foot that should be planted drifts, after taking out the clip's ground speed."""
+    v = np.array(speed, float) / FPS; worst = {}
+    for limb in ("foot_l", "foot_r", "hand_l", "hand_r"):
+        at = lambda t: full[t]["ball" + limb[4:]][:3, 3] if limb[0] == "f" else full[t]["hand" + limb[4:]][:3, 3] + full[t]["hand" + limb[4:]][:3, 1] * KNUCKLE
+        run = None
+        for t in range(N + 1):
+            if limb not in state(t % N if loop else t).get("contact", ()): run = None; continue
+            if run is None: run = (t, at(t))
+            worst[limb] = max(worst.get(limb, 0), float(np.linalg.norm(at(t) + v * (t - run[0]) - run[1])))
+    return {k: round(d, 4) for k, d in worst.items()}
+
+
+def check(name, state, N, loop, ctrl, full, speed=(0, 0, 0)):
     from mathutils.bvhtree import BVHTree
     r = {}; pos = lambda n: np.array([F[n][:3, 3] for F in full]); err = {c: max(np.linalg.norm(F[b][:3, 3] - F[c][:3, 3]) for F in full) for c, b in [(f"CTRL_{l}_{s}", f"{l}_{s}") for l in ("hand", "foot") for s in "lr"]}
     r["ik_error_cm"] = {k: round(float(v), 3) for k, v in err.items()}
-    # feet: drift of the ball joint and big-toe joint while planted
-    sl = 0
-    for a, b in ([(0, N)] if loop else [(0, UP), (DOWN, N)]):
-        for s in "lr": q = pos("ball_" + s)[a:b + 1]; sl = max(sl, np.linalg.norm(q - q[0], axis=1).max())
-    r["foot_slide_cm"] = round(float(sl), 4)
+    r["contact_slide_cm"] = contact_slip(state, N, loop, full, speed)
     if loop: r["loop_seam_cm"] = round(max(np.linalg.norm(full[0][n] - full[-1][n]) for n in full[0]), 5); v0 = np.array([full[1][n][:3, 3] - full[0][n][:3, 3] for n in full[0]]); v1 = np.array([full[-1][n][:3, 3] - full[-2][n][:3, 3] for n in full[0]]); r["loop_speed_step_cm"] = round(float(np.abs(v0 - v1).max()), 4)
     # sudden joint moves: biggest local turn per frame, and biggest change of it
     worst = []
@@ -268,8 +282,10 @@ def check(name, state, N, loop, ctrl, full):
         if n.startswith("CTRL_") or n.startswith("ik_") or not PAR[n] or "eyelid" in n: continue
         L = [np.linalg.inv(F[PAR[n]]) @ F[n] for F in full]; w = np.array([rotvec(L[i][:3, :3].T @ L[i + 1][:3, :3]) for i in range(N)]); a = np.linalg.norm(np.diff(w, axis=0), axis=1); worst.append((round(float(np.degrees(a.max())), 1), n, int(a.argmax()) + 1, round(float(np.degrees(np.linalg.norm(w, axis=1).max())), 1)))
     r["sharpest_joint_changes_deg"] = sorted(worst, reverse=True)[:8]
-    V, W, names, Fc = skin(full); z = V[..., 2].min(1); r["lowest_skin_cm"] = (round(float(z.min()), 2), int(z.argmin()))
-    if not loop: r["ground_gap_cm"] = (round(float(z[:UP - 1].max()), 2), round(float(z[DOWN:].max()), 2))
+    V, W, names, Fc = skin(full); z = V[..., 2].min(1); f0 = int(z.argmin()); r["lowest_skin_cm"] = (round(float(z.min()), 2), f0, names[W[V[f0, :, 2].argmin()].argmax()])
+    if CLIPS.get(name, (0, 0, {}))[2].get("trunk"):
+        import sifaka_moves as MV; ds = MV.TRUNK_R - np.hypot(V[..., 0], V[..., 1] - MV.TRUNK_Y); own = np.array([names[i] for i in W.argmax(1)]); r["deepest_in_trunk_cm"] = {}
+        for lab, keep in (("head", ("head", "jaw", "nose", "neck")), ("trunk of body", ("spine", "pelvis", "thigh", "calf", "clavicle", "upperarm", "lowerarm"))): i = np.array([n.startswith(keep) for n in own]); q = ds[:, i]; r["deepest_in_trunk_cm"][lab] = (round(float(q.max()), 2), int(np.unravel_index(q.argmax(), q.shape)[0]))
     # arms, tail and legs pushing into the body
     dom = W.argmax(1); grp = lambda *k: np.isin(dom, [i for i, n in enumerate(names) if n.startswith(k)])
     arm = {s: grp(*[p + s for p in ("hand_", "lowerarm_")]) | np.isin(dom, [i for i, n in enumerate(names) if n.endswith("_" + s) and n[:-5] in S.HAND]) for s in "lr"}; core = grp("pelvis", "spine", "neck", "head", "jaw", "thigh", "calf"); fm = np.array([all(core[i] for i in f) for f in Fc]); deep = {}
@@ -279,7 +295,7 @@ def check(name, state, N, loop, ctrl, full):
         for lab, mk in (("arm_l", arm["l"]), ("arm_r", arm["r"]), ("tail", tl)):
             for i in np.flatnonzero(mk)[::5]:
                 c, nn, _, d = tr.find_nearest(Vector(V[f][i]))
-                if c and (Vector(V[f][i]) - c).dot(nn) < 0 and d < 4 and d > deep.get(lab, (0,))[0]: deep[lab] = (round(d, 2), f)
+                if c and (Vector(V[f][i]) - c).dot(nn) < 0 and d < 4 and d > deep.get(lab, (0,))[0]: deep[lab] = (round(d, 2), f, names[dom[i]], names[dom[Fc[np.flatnonzero(fm)[_]][0]]])
     r["deepest_clip_cm"] = deep; return r
 
 
@@ -320,7 +336,23 @@ def local_basis(full):
     return B
 
 
+def contact_frames(state, N, loop):
+    """{limb: [[first, last], ...]}: when each hand and foot is planted."""
+    out = {}
+    for limb in ("foot_l", "foot_r", "hand_l", "hand_r"):
+        on = [limb in state(t % N if loop else t).get("contact", ()) for t in range(N + 1)]; run = []
+        for t, c in enumerate(on):
+            if c and (t == 0 or not on[t - 1]): run.append([t, t])
+            if c: run[-1][1] = t
+        if run: out[limb] = run
+    return out
+
+
 def export():
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    one = lambda c: (c, json.loads((lambda o: o[o.index("{"):])(subprocess.run([sys.executable, os.path.abspath(__file__), "check", c], capture_output=True, text=True, check=True).stdout)))
+    with ThreadPoolExecutor(4) as ex: checks = dict(ex.map(one, CLIPS))                                # the slow checks run side by side
     load(); sc = bpy.context.scene; sc.render.fps = FPS; rep = {}; acts = []
     clean = rig.copy(); clean.data = rig.data.copy(); clean.animation_data_clear(); sc.collection.objects.link(clean)          # plain skeleton: no controls, no constraints
     bpy.ops.object.select_all(action="DESELECT"); clean.select_set(True); bpy.context.view_layer.objects.active = clean; bpy.ops.object.mode_set(mode="EDIT")
@@ -331,9 +363,8 @@ def export():
         for c in list(pb.constraints): pb.constraints.remove(c)
     for k in ("blink_l", "blink_r", "jaw_open"): del clean[k]
     rig.name = "ControlRig"; clean.name = "Armature"
-    for cid, (name, fn) in CLIPS.items():
-        state, N, loop = fn(); ctrl, props, full = solve(state, N, loop); rep[name] = dict(frames=N, seconds=round(N / FPS, 3), loop=loop, **check(name, state, N, loop, ctrl, full))
-        if not loop: rep[name].update(root_motion_cm=DIST, takeoff_frame=UP, landing_frame=DOWN)
+    for cid, (name, fn, meta) in CLIPS.items():
+        state, N, loop = fn(); ctrl, props, full = solve(state, N, loop); rep[name] = dict(frames=N, seconds=round(N / FPS, 3), loop=loop, **{k: v for k, v in meta.items() if k not in ("frame", "trunk", "preview_z")}, contacts=contact_frames(state, N, loop), **checks[cid])
         act, slot = make_action(name, clean, local_basis(full)); clean.animation_data_create(); clean.animation_data.action = act; clean.animation_data.action_slot = slot
         sc.frame_start, sc.frame_end = 0, N; sc.frame_set(0); bpy.ops.object.select_all(action="DESELECT"); clean.select_set(True); bpy.context.view_layer.objects.active = clean; old = sc.name; sc.name = name
         bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, name + ".fbx"), use_selection=True, object_types={"ARMATURE"}, global_scale=1, apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", axis_forward="X", axis_up="Z",
@@ -346,8 +377,8 @@ def export():
     for pb in rig.pose.bones: pb.matrix_basis = Matrix.Identity(4)
     for k in ("blink_l", "blink_r", "jaw_open"): rig[k] = 0.0
     act, slot, N = made[0]; ad = rig.animation_data or rig.animation_data_create(); ad.action = act; ad.action_slot = slot; sc.frame_start, sc.frame_end = 0, N; sc.frame_set(0)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Sifaka_Anims.blend"), relative_remap=False, compress=True)
-    json.dump(rep, open(os.path.join(OUT, "anim_report.json"), "w"), indent=1, default=float); print(json.dumps(rep, indent=1, default=float))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Sifaka_Anims.blend"), relative_remap=False, compress=True); os.path.exists(os.path.join(OUT, "Sifaka_Anims.blend1")) and os.remove(os.path.join(OUT, "Sifaka_Anims.blend1"))
+    json.dump(rep, open(os.path.join(OUT, "anim_report.json"), "w"), indent=1, default=float); print("EXPORTED", len(rep))
 
 
 CAMS = dict(side=(1, -.16, .15), hero=(.80, -1, .16), front=(.12, -1, .06), back=(-.5, 1, .2), face=(.35, -1, .02), follow=(.95, -.42, .12))
@@ -357,21 +388,29 @@ def pictures(name, path, view, frames, size, spp, fur, sheet):
     from PIL import Image, ImageDraw
     import sifaka_pose as SP
     global rig
-    state, N, loop = CLIPS[name][1](); ctrl, props, _ = solve(state, N, loop); sc = bpy.context.scene; W, H = size
+    state, N, loop = CLIPS[name][1](); ctrl, props, full = solve(state, N, loop); sc = bpy.context.scene; W, H = size
     if not fur: bpy.data.objects["SK_Sifaka_Fur"].hide_render = True; bpy.data.objects["SK_Sifaka_Fur"].hide_viewport = True
     cam = SP.studio((W, H), spp); sc.render.use_persistent_data = True; sc.cycles.use_adaptive_sampling = True
     me = bpy.data.meshes.new("Floor"); me.from_pydata([(-900, -900, 0), (900, -900, 0), (900, 900, 0), (-900, 900, 0)], [], [(0, 1, 2, 3)]); fl = bpy.data.objects.new("Floor", me); sc.collection.objects.link(fl); m = bpy.data.materials.new("Floor"); nt = m.node_tree; b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = .95
     ck = nt.nodes.new("ShaderNodeTexChecker"); ck.inputs["Scale"].default_value = 1 / 20; tc = nt.nodes.new("ShaderNodeTexCoord"); va = nt.nodes.new("ShaderNodeVectorMath"); va.inputs[1].default_value = (0, 0, 10); nt.links.new(tc.outputs["Object"], va.inputs[0]); nt.links.new(va.outputs[0], ck.inputs["Vector"]); ck.inputs["Color1"].default_value, ck.inputs["Color2"].default_value = (.26, .32, .24, 1), (.30, .365, .275, 1); nt.links.new(ck.outputs[0], b.inputs[0]); me.materials.append(m)
     sub = nt.nodes.new("ShaderNodeVectorMath"); sub.operation = "DISTANCE"; sub.inputs[1].default_value = (0, -60, 0); nt.links.new(tc.outputs["Object"], sub.inputs[0]); mr = nt.nodes.new("ShaderNodeMapRange"); mr.interpolation_type = "SMOOTHSTEP"; mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 130, 480
     nt.links.new(sub.outputs["Value"], mr.inputs["Value"]); mx = nt.nodes.new("ShaderNodeMixShader"); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); nt.links.new(mr.outputs[0], mx.inputs[0]); nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes["Material Output"].inputs["Surface"])      # the ground fades into the sky
-    ims = []; P = rig.pose.bones; width = dict(idle=dict(face=19).get(view, 74), leap=dict(side=250, follow=132, face=30).get(view, 132))[name]
-    for t in frames:
+    if CLIPS[name][2].get("trunk"): import sifaka_moves as V; SP.TRUNK.update(p=np.array([0, V.TRUNK_Y, 30.0]), d=np.array([0, 0, 1.0]), r=V.TRUNK_R); bark = SP.add_trunk(); vz = CLIPS[name][2].get("speed", (0, 0, 0))[2] / FPS
+    else: bark = None
+    if bark: b2 = bark.copy(); sc.collection.objects.link(b2); b2.parent = bark; b2.location.z = 129.9
+    sp = np.array(CLIPS[name][2].get("speed", (0, 0, 0)), float); go = np.hypot(*sp[:2]) * N / FPS
+    if go: ck.inputs["Scale"].default_value = 2 * max(1, round(go / 40)) / go                             # a whole number of squares pass per loop, so the ground loops too
+    ims = []; P = rig.pose.bones; width = dict(idle=dict(face=19).get(view, 74), leap=dict(side=250, follow=132, face=30).get(view, 132)).get(name, 24 if view == "face" else CLIPS[name][2].get("frame", (92, 0, 0, 0))[0])
+    for tt in frames:
+        t = tt % N if loop else tt; va.inputs[1].default_value = (*(sp[:2] * tt / FPS), 10)
         for n, Mb in ctrl[t].items(): P[n].matrix_basis = Mb
         for k, v in (("blink_l", props[t][0]), ("blink_r", props[t][0]), ("jaw_open", props[t][1])): rig[k] = float(v)
+        if "preview_z" in CLIPS[name][2]: rig.location.z = CLIPS[name][2]["preview_z"](tt)
+        if bark: bark.location.z = -vz * tt
         rig.update_tag(); SP.upd(); st = state(t % N if loop else t); ry_ = float(st["root"][1])
-        tgt = (0, 8, 33) if name == "idle" else (0, -DIST / 2 + 14, 58) if view == "side" else (0, ry_ + 10, 59)
-        if view == "face": tgt = np.array(P["head"].matrix @ rig.data.bones["head"].matrix_local.inverted() @ Vector((0, -2, 60.5))) if name == "leap" else (0, -2, 60)
-        q = path + "_.png" if sheet else os.path.join(path, f"{t:04d}.png"); SP.shoot(cam, CAMS[view], tgt, width, q)
+        tgt = (0, 8, 33) if name == "idle" else (0, -DIST / 2 + 14, 58) if (name, view) == ("leap", "side") else (0, ry_ + 10, 59) if name == "leap" else CLIPS[name][2].get("frame", (92, 0, -2, 30))[1:]
+        if view == "face": tgt = np.array(P["head"].matrix @ rig.data.bones["head"].matrix_local.inverted() @ Vector((0, -2, 60.5))) if name != "idle" else (0, -2, 60)
+        q = path + "_.png" if sheet else os.path.join(path, f"{tt:04d}.png"); SP.shoot(cam, CAMS[view], tgt, width, q)
         if sheet: im = Image.open(q).convert("RGB"); ImageDraw.Draw(im).text((6, 4), str(t), fill=(20, 20, 20)); ims.append(im)
     if sheet:
         c = {250: 4}.get(width, 6) if W > H else 8; sh = Image.new("RGB", (W * min(c, len(ims)), H * -(-len(ims) // c)))
@@ -379,10 +418,14 @@ def pictures(name, path, view, frames, size, spp, fur, sheet):
         sh.save(path); os.remove(path + "_.png")
 
 
-if __name__ == "__main__":
-    a = sys.argv[1:]
-    if a[0] == "export": export(); sys.exit(0)
-    load(); state, N, loop = CLIPS[a[1]][1]()
-    if a[0] == "check": c, p, f = solve(state, N, loop); print(json.dumps(check(a[1], state, N, loop, c, f), indent=1, default=float))
-    elif a[0] == "sheet": v = a[3] if len(a) > 3 else "side"; fr = range(*(int(x) for x in a[4:7])) if len(a) > 6 else range(0, N + 1, 3); pictures(a[1], a[2], v, fr, (440, 250) if (a[1], v) == ("leap", "side") else (250, 270), 4, False, True)
+def main(a):
+    import sifaka_moves; CLIPS.update(sifaka_moves.CLIPS)
+    if a[0] == "export": export(); return
+    load(); name, fn, meta = CLIPS[a[1]]; state, N, loop = fn()
+    if a[0] == "check": c, p, f = solve(state, N, loop); print(json.dumps(check(a[1], state, N, loop, c, f, meta.get("speed", (0, 0, 0))), indent=1, default=float))
+    elif a[0] == "sheet": v = a[3] if len(a) > 3 else "side"; fr = range(*(int(x) for x in a[4:7])) if len(a) > 6 else range(0, N + 1, 3); pictures(a[1], a[2], v, fr, (440, 250) if (a[1], v) == ("leap", "side") else (250, 270) if a[1] in ("idle", "leap") else (320, 270), 4, False, True)
     elif a[0] == "frames": pictures(a[1], a[2], a[3], range(int(a[4]), int(a[5]), int(a[6])), tuple(int(x) for x in a[7].split("x")), int(a[8]), "--fur" in a, False)
+
+
+if __name__ == "__main__":
+    import make_sifaka_anims as M; M.main(sys.argv[1:])                                                   # run the imported copy, so sifaka_moves shares its skeleton

@@ -58,8 +58,8 @@
    "frames": 240,
    "fps": 30,
    "seconds": 8.0,
-   "foot_slide_cm": 0.0,
-   "start_end_gap_cm": 0.0,
+   "contact_slide_cm": 0.0,
+   "loop_seam_cm": 0.0,
    "root_travel_cm": 0.0,
    "max_error_vs_source_cm": 0.0004
   },
@@ -68,9 +68,124 @@
    "frames": 78,
    "fps": 30,
    "seconds": 2.6,
-   "foot_slide_cm": 0.0001,
-   "start_end_gap_cm": 0.0001,
+   "contact_slide_cm": 0.0001,
    "root_travel_cm": 132.0,
+   "max_error_vs_source_cm": 0.0005
+  },
+  "AN_Sifaka_Quad_Idle": {
+   "bones": 115,
+   "frames": 180,
+   "fps": 30,
+   "seconds": 6.0,
+   "contact_slide_cm": 0.0,
+   "loop_seam_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0001
+  },
+  "AN_Sifaka_Quad_Walk": {
+   "bones": 115,
+   "frames": 28,
+   "fps": 30,
+   "seconds": 0.93,
+   "contact_slide_cm": 0.0,
+   "loop_seam_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0003
+  },
+  "AN_Sifaka_Quad_Run": {
+   "bones": 115,
+   "frames": 15,
+   "fps": 30,
+   "seconds": 0.5,
+   "contact_slide_cm": 0.0001,
+   "loop_seam_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0004
+  },
+  "AN_Sifaka_Stand_To_Quad": {
+   "bones": 115,
+   "frames": 26,
+   "fps": 30,
+   "seconds": 0.87,
+   "contact_slide_cm": 0.0002,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0004
+  },
+  "AN_Sifaka_Quad_To_Stand": {
+   "bones": 115,
+   "frames": 26,
+   "fps": 30,
+   "seconds": 0.87,
+   "contact_slide_cm": 0.0001,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0003
+  },
+  "AN_Sifaka_Hop_Left": {
+   "bones": 115,
+   "frames": 22,
+   "fps": 30,
+   "seconds": 0.73,
+   "contact_slide_cm": 0.0001,
+   "loop_seam_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0003
+  },
+  "AN_Sifaka_Hop_Right": {
+   "bones": 115,
+   "frames": 22,
+   "fps": 30,
+   "seconds": 0.73,
+   "contact_slide_cm": 0.0001,
+   "loop_seam_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0003
+  },
+  "AN_Sifaka_Climb_Idle": {
+   "bones": 115,
+   "frames": 180,
+   "fps": 30,
+   "seconds": 6.0,
+   "contact_slide_cm": 0.0017,
+   "loop_seam_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0001
+  },
+  "AN_Sifaka_Climb_Up": {
+   "bones": 115,
+   "frames": 26,
+   "fps": 30,
+   "seconds": 0.87,
+   "contact_slide_cm": 0.0019,
+   "loop_seam_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0001
+  },
+  "AN_Sifaka_Jump_Start": {
+   "bones": 115,
+   "frames": 20,
+   "fps": 30,
+   "seconds": 0.67,
+   "contact_slide_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0004
+  },
+  "AN_Sifaka_Jump_Fall": {
+   "bones": 115,
+   "frames": 24,
+   "fps": 30,
+   "seconds": 0.8,
+   "contact_slide_cm": 0.0,
+   "loop_seam_cm": 0.0,
+   "root_travel_cm": 0.0,
+   "max_error_vs_source_cm": 0.0004
+  },
+  "AN_Sifaka_Jump_Land": {
+   "bones": 115,
+   "frames": 35,
+   "fps": 30,
+   "seconds": 1.17,
+   "contact_slide_cm": 0.0,
+   "root_travel_cm": 0.0,
    "max_error_vs_source_cm": 0.0005
   },
   "T_Sifaka_Body_BaseColor": [

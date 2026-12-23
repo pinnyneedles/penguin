@@ -276,7 +276,7 @@ A realistic lemur matched to a reference photo: 94% quad skin, about 11,300 fur 
 
 ![Idle and leap](sifaka/Sifaka_Anims.gif)
 
-Two clips at 30 fps: `AN_Sifaka_Idle` (8 s loop) and `AN_Sifaka_Leap` (2.6 s, 132 cm of root motion). Planted feet do not slide, the flight follows a true parabola, and the tail is a spring simulation; measurements are in `sifaka/anim_report.json`. `sifaka/Sifaka_Anims.blend` holds both as editable actions.
+**Animations:** [`dist/Sifaka_Animations.zip`](dist/Sifaka_Animations.zip) has fourteen clips at 30 fps: standing and all-fours idles, quadruped walk (36 cm/s) and run (150 cm/s), transitions between standing and all fours, sideways hops (120 cm/s), trunk clinging and climbing (30 cm/s), a jump in three pieces and one long leap with root motion. Planted hands and feet do not slide at those speeds, flights follow true parabolas, and the tail is a spring simulation; measurements are in `sifaka/anim_report.json`. Unreal setup is in `sifaka/ANIMATION_GUIDE.md`, and `sifaka/Sifaka_Anims.blend` holds every clip as an editable action.
 
 | Script | What it does |
 |---|---|
@@ -284,7 +284,8 @@ Two clips at 30 fps: `AN_Sifaka_Idle` (8 s loop) and `AN_Sifaka_Leap` (2.6 s, 13
 | `tools/sifaka_textures.py` | Colours, fur strands, fur-card atlas, eye |
 | `tools/build_sifaka.py` | Runs in stages: `region:body`, `region:head`, `region:hand`, `region:foot`, `assemble`, `bake`, `cards`, `rig` |
 | `tools/sifaka_pose.py`, `tools/render_sifaka.py` | Test poses and renders |
-| `tools/make_sifaka_anims.py` | Authors, checks, renders and exports the idle and the leap |
+| `tools/make_sifaka_anims.py`, `tools/sifaka_moves.py` | Author, check, render and export the clips |
+| `tools/package_sifaka_animations.py` | Builds the animation zip |
 | `tools/verify_sifaka.py`, `tools/package_sifaka_unreal.py` | File checks and the zip |
 
 ## Crab (rigged enemy)
