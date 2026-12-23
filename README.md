@@ -274,7 +274,7 @@ rounded helm console with a steering wheel and throttle. Kai sits on the stern s
 
 A realistic lemur matched to a reference photo: 94% quad skin, about 11,300 fur cards groomed along the coat, a 4K colour map with strands painted along the fur direction, 115 bones (fingers, toes, tail, ears, jaw, eyelids), an IK control rig in Blender, and four levels of detail from 89,636 to 4,584 triangles.
 
-![Idle and leap](sifaka/Sifaka_Anims.gif)
+![Sifaka animations](sifaka/Sifaka_Moves.gif)
 
 **Animations:** [`dist/Sifaka_Animations.zip`](dist/Sifaka_Animations.zip) has fourteen clips at 30 fps: standing and all-fours idles, quadruped walk (36 cm/s) and run (190 cm/s), transitions between standing and all fours, sideways hops (120 cm/s), trunk clinging and climbing (30 cm/s), a jump in three pieces and one long leap with root motion. Planted hands and feet do not slide at those speeds, flights follow true parabolas, and the tail is a spring simulation; measurements are in `sifaka/anim_report.json`. Unreal setup is in `sifaka/ANIMATION_GUIDE.md`, and `sifaka/Sifaka_Anims.blend` holds every clip as an editable action.
 
