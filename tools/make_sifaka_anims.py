@@ -13,6 +13,7 @@ import json, math, os, sys
 import bpy, numpy as np
 from mathutils import Matrix, Vector
 from scipy.interpolate import CubicHermiteSpline, PchipInterpolator
+from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sifaka_geometry as S
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, "sifaka")
@@ -49,9 +50,22 @@ def pulse(t, at, up, hold, down):
 # ---------------------------------------------------------------------------
 # Clips: each returns the state of the body at (fractional) frame t
 # ---------------------------------------------------------------------------
-HAND = dict(p=(11.6, -10.6, 37.4), y=(.02, -.66, -.75), z=(.80, -.42, .40), e=(21, 14, 40), c=-14, s=0)          # relaxed: hands held in front of the belly
+HAND = dict(p=(6.9, -12.0, 42.6), y=(-.14, -.42, -.90), z=(.38, -.84, .32), e=(17, 9, 33), c=-22, s=0)          # relaxed: elbows tucked, wrists hanging in front of the chest
 STAND = A(0, 3.6, 28.8)
 BALL, ANKLE = np.array(S.BALL), np.array(S.ANKLE)
+
+
+def trail(state, N, loop, gain=.030, lag=1.0):
+    """Wrist follow-through: hands that hang free tip back against the way they are moving, a moment late."""
+    def out(t):
+        st = dict(state(t)); g = lambda x: state(x % N if loop else min(max(x, 0), N))
+        for s in "lr":
+            h = st["hand_" + s]
+            if h.get("world"): continue
+            a, b = (g(t - lag + d)["hand_" + s] for d in (-1, 1)); v = (np.array(b["p"], float) - np.array(a["p"], float)) / 2; n = np.linalg.norm(v); ends = 1.0 if loop else float(np.clip(min(t, N - t) / 4, 0, 1))
+            st["hand_" + s] = dict(h, y=S.nrm(np.array(h["y"], float)) - ends * v * gain * min(1, 9 / (n + 1e-6)), c=float(np.ravel(h["c"])[0]))
+        return st
+    return out
 
 
 def hand_keys(keys, loop=None):
@@ -75,15 +89,15 @@ def idle():
     def state(t):
         b = w(t, 5) + .22 * w(t, 10, .08); lag = w(t, 5, -.10); x = float(shift(t)[0]); y = float(yaw(t)[0]); y2 = float(yaw(t - 3)[0]); L = float(lean(t)[0])
         sniff = sum(pulse(t, a, 2, 0, 3) for a in (100, 106, 112, 117))
-        st = dict(root=A(0, 0, 0), pel=STAND + A(x, .25 * w(t, 2, .1), .16 * b - .10 * abs(x)), pr=(1.0 + L * .4, x * 1.6 + y2 * .06, -x * 1.5),
-                  ch=(3.0 + L - 1.1 * b, y2 * .20 + x * .8, x * .9), hd=(float(pit(t)[0]) - 1.0 * sniff + .4 * lag, y, float(rol(t)[0])),
+        st = dict(root=A(0, 0, 0), pel=STAND + A(x, .25 * w(t, 2, .1), .16 * b - .10 * abs(x)), pr=(-3.0 + L * .4, x * 1.6 + y2 * .06, -x * 1.5),
+                  ch=(10.0 + L - 1.7 * b, y2 * .20 + x * .8, x * .9), hd=(float(pit(t)[0]) - 1.0 * sniff + .4 * lag, y, float(rol(t)[0])),
                   look=(float(eye(t)[0]), -.35 * float(pit(t)[0])), blink=max(pulse(t, a, 2, 1, 3.5) for a in (27, 85, 125, 180, 215)), jaw=.02 + .02 * max(b, 0),
                   ear=(26 * (pulse(t, 60, 1.5, 0, 2.5) + .7 * pulse(t, 65, 1.5, 0, 3)) - 6 * pulse(t, 118, 5, 40, 8), 26 * (pulse(t, 154, 1.5, 0, 2.5) + .7 * pulse(t, 159, 1.5, 0, 3)) - 6 * pulse(t, 22, 5, 45, 8)),
-                  nose=5 * sniff, contact=("foot_l", "foot_r"), tail=(8 + 3 * w(t, 1, .2), 2.2 + .8 * w(t, 1, .45), 9 * w(t, 2, .05) + 5 * w(t, 1, .3)), shrug=1.6 * b)
+                  nose=5 * sniff, contact=("foot_l", "foot_r"), tail=(8 + 3 * w(t, 1, .2), 2.2 + .8 * w(t, 1, .45), 9 * w(t, 2, .05) + 5 * w(t, 1, .3)), shrug=2.4 * b)
         for s, k, f in (("l", 1, fl), ("r", -1, fr)):
             d = 1 if s == "l" else -1; h = {q: np.array(np.atleast_1d(v), float) for q, v in HAND.items()}
-            h["p"] = h["p"] + A(.25 * d * w(t, 2, .1 * d), -.55 * lag + .3 * w(t, 3, .3 * d), .35 * lag + d * .22 * w(t, 2, .2)); h["c"] = f(t)
-            u = float((raise_l if s == "l" else raise_r)(t)[0]); h["p"] = h["p"] + u * A(-1.6, -.6, 5.2); h["y"] = h["y"] + u * A(-.25, -.20, .55); st["hand_" + s] = h       # a hand drifts up toward the chest, then drops back
+            h["p"] = h["p"] + A(.25 * d * w(t, 2, .1 * d), -.70 * lag + .3 * w(t, 3, .3 * d), .55 * lag + d * .22 * w(t, 2, .2)); h["c"] = f(t)
+            u = float((raise_l if s == "l" else raise_r)(t)[0]); h["p"] = h["p"] + u * A(-.6, -.5, 3.4); h["y"] = h["y"] + u * A(-.10, -.25, .35); st["hand_" + s] = h       # a hand drifts up toward the chest, then drops back
             st["foot_" + s] = dict(plant=True, ball=BALL, pitch=0.0, toe=0.0, grip=-1.5 + 1.2 * w(t, 2, .25 * d))
         return st
     return state, N, True
@@ -100,17 +114,17 @@ def leap():
     te = [DOWN, DOWN + 5, DOWN + 14, DOWN + 22, LEAP_N]; vz1 = vz - G * T
     landz = CubicHermiteSpline(te, [z1, 15.6, 29.3, 28.5, 28.8], [vz1 * vel, 0, .12, 0, 0]); landy = CubicHermiteSpline(te, [y1, STAND[1] - DIST - 1.0, STAND[1] - DIST - 1.2, STAND[1] - DIST + .25, STAND[1] - DIST], [vy * vel, -.35, .10, 0, 0])
     V = lambda t: np.clip(np.minimum((t - 20) / 5, (DOWN + 5 - t) / 5), 0, 1); grid = np.linspace(0, LEAP_N, LEAP_N * 20 + 1); cum = np.cumsum(V(grid)); cum /= cum[-1]
-    body = curve({0: (1, 3), 7: (-1, 1), 17: (30, 57), 20: (31, 58), UP: (16, 6), 30: (3, -3), 36: (-3, 6), DOWN: (2, 16), DOWN + 5: (25, 50), DOWN + 14: (4, 8), DOWN + 22: (0, 2), LEAP_N: (1, 3)})
+    body = curve({0: (-3, 10), 7: (-4, 7), 17: (30, 57), 20: (31, 58), UP: (16, 6), 30: (3, -3), 36: (-3, 6), DOWN: (2, 16), DOWN + 5: (25, 50), DOWN + 14: (1, 14), DOWN + 22: (-4, 9), LEAP_N: (-3, 10)})
     head = curve({0: 1, 7: -5, 17: 4, 20: -2, UP: -12, 32: 2, 38: 15, DOWN: 16, DOWN + 5: 11, DOWN + 13: -3, DOWN + 22: 2, LEAP_N: 1})
     eye = curve({0: 0, 5: -5, 17: -5, UP: 0, 34: 12, DOWN: 8, DOWN + 9: 0, LEAP_N: 0})
     tail = curve({0: (8, 2.2), 8: (12, 3), 17: (30, 4.5), 20: (28, 4), UP: (8, .5), 34: (12, .5), DOWN: (20, 2), DOWN + 5: (30, 4), DOWN + 15: (6, 1.8), LEAP_N: (8, 2.2)})
     ears = curve({0: 0, 7: -10, 17: -8, 23: 24, 36: 20, DOWN: 6, DOWN + 6: 14, DOWN + 14: -6, LEAP_N: 0}); shrug = curve({0: 0, 17: -6, 24: 4, 29: 26, 36: 26, DOWN: 18, DOWN + 6: 4, DOWN + 16: 0, LEAP_N: 0})
     H = HAND; back = dict(p=(12.0, 7.5, 34.2), y=(.10, .50, -.86), z=(.92, .10, .15), e=(20, 22, 48), c=-22)
-    hk = {0: H, 6: dict(H, p=(12.0, -11.0, 38.4)), 11: dict(H, p=(16.8, -3.5, 35.0), y=(.45, -.25, -.86), z=(.88, -.10, .45), e=(24, 17, 42)), 16.5: back, 18.5: dict(back, p=(12.5, 8.2, 34.9)), 21: dict(H, p=(18.2, -2.5, 36.5), y=(.50, -.45, -.74), z=(.86, -.05, .50), e=(27, 16, 43)), 23.5: dict(p=(14.6, -12.8, 44.5), y=(.16, -.95, .05), z=(.68, -.05, .73), e=(26, 14, 41), c=-10),
+    hk = {0: H, 6: dict(H, p=(7.5, -12.4, 43.8)), 11: dict(H, p=(13.4, -4.0, 37.8), y=(.45, -.25, -.86), z=(.88, -.10, .45), e=(24, 17, 42)), 16.5: back, 18.5: dict(back, p=(12.5, 8.2, 34.9)), 21: dict(H, p=(18.2, -2.5, 36.5), y=(.50, -.45, -.74), z=(.86, -.05, .50), e=(27, 16, 43)), 23.5: dict(p=(14.6, -12.8, 44.5), y=(.16, -.95, .05), z=(.68, -.05, .73), e=(26, 14, 41), c=-10),
           27: dict(p=(13.5, -12.4, 58.8), y=(.18, -.50, .85), z=(.45, .55, .55), e=(28, 9, 47), c=-4), 31: dict(p=(15.8, -1.2, 65.2), y=(.34, -.22, .92), z=(.35, .80, .15), e=(30, 9, 50), c=-3),
           37: dict(p=(17.0, -4.6, 62.6), y=(.38, -.50, .78), z=(.40, .72, .50), e=(30, 10, 46), c=-5), DOWN: dict(p=(15.4, -13.0, 55.5), y=(.22, -.84, .42), z=(.50, .40, .75), e=(28, 13, 42), c=-8),
-          DOWN + 5: dict(p=(13.6, -15.0, 45.5), y=(.08, -.96, -.15), z=(.60, -.10, .78), e=(25, 14, 40), c=-10), DOWN + 11: dict(H, p=(13.2, -13.2, 39.2), y=(0, -.75, -.60)),
-          DOWN + 18: dict(H, p=(11.7, -9.8, 36.4)), DOWN + 26: dict(H, p=(11.5, -10.8, 37.7)), LEAP_N: H}
+          DOWN + 5: dict(p=(13.6, -15.0, 45.5), y=(.08, -.96, -.15), z=(.60, -.10, .78), e=(25, 14, 40), c=-10), DOWN + 11: dict(H, p=(10.6, -14.6, 42.6), y=(-.05, -.78, -.60)),
+          DOWN + 18: dict(H, p=(7.3, -11.5, 41.2)), DOWN + 26: dict(H, p=(6.8, -12.1, 42.9)), LEAP_N: H}
     hands = hand_keys({t: dict(h, s=0) for t, h in hk.items()})
     heel = curve({0: 0, 19: 0, 22: 16, UP: 58, UP + 1: 60})
     pelvis = lambda t: A(0, float(pushy(t)), float(pushz(t))) if t <= UP else A(0, y0 + vy * (t - UP) * f, z0 + vz * (t - UP) * f - G * ((t - UP) * f) ** 2 / 2) if t <= DOWN else A(0, float(landy(t)), float(landz(t)))
@@ -130,7 +144,7 @@ def leap():
             elif t >= DOWN: st["foot_" + s] = dict(plant=True, ball=BALL + A(0, -DIST, 0), pitch=0.0, toe=float(toe(t)[0]), grip=g)
             else: st["foot_" + s] = dict(plant=False, ankle=pelvis(t) + legs(t) , pitch=float(fp(t)[0]), toe=float(toe(t)[0]), grip=g)
         return st
-    return state, LEAP_N, False
+    return trail(state, LEAP_N, False), LEAP_N, False
 
 
 CLIPS = dict(idle=("AN_Sifaka_Idle", idle, {}), leap=("AN_Sifaka_Leap", leap, dict(root_motion_cm=DIST, takeoff_frame=UP, landing_frame=DOWN)))      # sifaka_moves.py adds the rest
@@ -232,6 +246,8 @@ def solve(state, N, loop):
         x = tails[t % N if loop else t]
         for i, n in enumerate(TAILB): put(n, x[i], swing(D["pelvis"] @ TD[i], x[i + 1] - x[i]) @ D["pelvis"] @ REST[n][:3, :3])
         pose = {}
+        for s in "lr":                                                                                  # thumbs can open away from the curling fingers
+            th = st["hand_" + s].get("thumb", (0, 0, 0)); n = "thumb_01_" + s; P[n].matrix_basis = Matrix((ypr((th[0], th[1] * (1 if s == "l" else -1), th[2] * (1 if s == "l" else -1)))).tolist()).to_4x4(); pose[n] = P[n].matrix_basis.copy()
         for n in ORDER:
             if n not in M or n.startswith("foot_"): continue                                          # the feet follow their controls
             if n.startswith(("CTRL_fingers", "CTRL_toes")): B = M[n]
@@ -285,6 +301,7 @@ def check(name, state, N, loop, ctrl, full, speed=(0, 0, 0)):
     V, W, names, Fc = skin(full); z = V[..., 2].min(1); f0 = int(z.argmin()); r["lowest_skin_cm"] = (round(float(z.min()), 2), f0, names[W[V[f0, :, 2].argmin()].argmax()])
     if CLIPS.get(name, (0, 0, {}))[2].get("trunk"):
         import sifaka_moves as MV; ds = MV.TRUNK_R - np.hypot(V[..., 0], V[..., 1] - MV.TRUNK_Y); own = np.array([names[i] for i in W.argmax(1)]); r["deepest_in_trunk_cm"] = {}
+        fing = np.array([n.split("_")[0] in ("index", "middle", "ring", "pinky", "thumb", "hallux") or n.startswith("toe") for n in own]); r["fingers_in_trunk_cm"] = round(float(ds[:, fing].max()), 2)
         for lab, keep in (("head", ("head", "jaw", "nose", "neck")), ("trunk of body", ("spine", "pelvis", "thigh", "calf", "clavicle", "upperarm", "lowerarm"))): i = np.array([n.startswith(keep) for n in own]); q = ds[:, i]; r["deepest_in_trunk_cm"][lab] = (round(float(q.max()), 2), int(np.unravel_index(q.argmax(), q.shape)[0]))
     # arms, tail and legs pushing into the body
     dom = W.argmax(1); grp = lambda *k: np.isin(dom, [i for i, n in enumerate(names) if n.startswith(k)])
@@ -293,6 +310,7 @@ def check(name, state, N, loop, ctrl, full, speed=(0, 0, 0)):
     for f in range(0, N + 1, 2):
         tr = BVHTree.FromPolygons(V[f].tolist(), [Fc[i] for i in np.flatnonzero(fm)])
         for lab, mk in (("arm_l", arm["l"]), ("arm_r", arm["r"]), ("tail", tl)):
+            if cKDTree(V[f][core]).query(V[f][mk])[0].min() > 1.2: continue                             # surfaces that cross have close vertices; this skips false hits through the open edge at the ears
             for i in np.flatnonzero(mk)[::5]:
                 c, nn, _, d = tr.find_nearest(Vector(V[f][i]))
                 if c and (Vector(V[f][i]) - c).dot(nn) < 0 and d < 4 and d > deep.get(lab, (0,))[0]: deep[lab] = (round(d, 2), f, names[dom[i]], names[dom[Fc[np.flatnonzero(fm)[_]][0]]])

@@ -8,7 +8,7 @@ Fourteen clips at 30 fps on the `SK_Sifaka` skeleton (115 bones), for standing, 
 
 1. Import the character first if you have not yet (`SK_Sifaka.fbx`, from `Sifaka_Unreal.zip`).
 2. Select every file in `Content/Animations` and import them together. Turn on **Import Only Animations** (older dialog: **Import Mesh** off, **Import Animations** on) and pick the skeleton that `SK_Sifaka` created. Use the same scale and axis settings as the mesh.
-3. If you imported the first `AN_Sifaka_Idle` and `AN_Sifaka_Leap` already, let these replace them.
+3. If you imported an earlier version of these clips, let these replace all of them, and change the run speed from 150 to 190 in your Blend Space and movement settings.
 4. **Check:** open `AN_Sifaka_Quad_Walk`. The animal walks on the spot, with its belly toward the ground.
 
 ## The clips
@@ -18,7 +18,7 @@ Fourteen clips at 30 fps on the `SK_Sifaka` skeleton (115 bones), for standing, 
 | `AN_Sifaka_Idle` | 8.0 s | yes | 0 | Standing upright: breathing, looking around, blinks, ear flicks |
 | `AN_Sifaka_Quad_Idle` | 6.0 s | yes | 0 | On all fours: looks to its left, sniffs the ground, looks to its right |
 | `AN_Sifaka_Quad_Walk` | 0.93 s | yes | 36 cm/s forward | Four-beat walk, diagonal footfalls as in real primates |
-| `AN_Sifaka_Quad_Run` | 0.5 s | yes | 150 cm/s forward | Bounding gallop with a flexing back |
+| `AN_Sifaka_Quad_Run` | 0.47 s | yes | 190 cm/s forward | Bounding gallop: the back bunches, then stretches out |
 | `AN_Sifaka_Stand_To_Quad` | 0.87 s | no | 0 | Drops onto its hands |
 | `AN_Sifaka_Quad_To_Stand` | 0.87 s | no | 0 | Pushes back up |
 | `AN_Sifaka_Hop_Left` | 0.73 s | yes | 120 cm/s to its left | The sifaka's sideways hop, arms out for balance |
@@ -34,9 +34,9 @@ The moving loops play on the spot: your Character Movement supplies the speed. F
 
 ## Step 2: All fours
 
-1. Create a **Blend Space 1D** on the sifaka skeleton. Name the axis `Speed`, range 0 to 150.
-2. Add `AN_Sifaka_Quad_Idle` at 0, `AN_Sifaka_Quad_Walk` at 36 and `AN_Sifaka_Quad_Run` at 150. Walk and run both start as the left hind foot lands, so they stay in step.
-3. Set the character's **Max Walk Speed** to 36 for walking and 150 for running, and switch between the two. Long stretches at speeds in between mix two different gaits and will slide a little.
+1. Create a **Blend Space 1D** on the sifaka skeleton. Name the axis `Speed`, range 0 to 190.
+2. Add `AN_Sifaka_Quad_Idle` at 0, `AN_Sifaka_Quad_Walk` at 36 and `AN_Sifaka_Quad_Run` at 190. Walk and run both start as the left hind foot lands, so they stay in step.
+3. Set the character's **Max Walk Speed** to 36 for walking and 190 for running, and switch between the two. Long stretches at speeds in between mix two different gaits and will slide a little.
 
 ## Step 3: State machine
 
