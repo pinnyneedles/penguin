@@ -266,6 +266,22 @@ rounded helm console with a steering wheel and throttle. Kai sits on the stern s
 | `tools/render_boat.py`, `tools/verify_boat.py` | Preview renders and exported-file checks |
 | `tools/package_boat_unreal.py` | Builds `dist/Boat_Unreal.zip` |
 
+## Coquerel's sifaka (realistic rigged creature)
+
+**Download for Unreal:** [`dist/Sifaka_Unreal.zip`](dist/Sifaka_Unreal.zip). Setup steps are in `sifaka/IMPORT_GUIDE.md`.
+
+![Sifaka clinging to a trunk](sifaka/Preview_Reference_Pose.png)
+
+A realistic lemur matched to a reference photo: 98% quad skin, about 14,000 fur cards groomed along the coat, a 4K colour map with strands painted along the fur direction, 115 bones (fingers, toes, tail, ears, jaw, eyelids), an IK control rig in Blender, and four levels of detail from 82,304 to 3,274 triangles.
+
+| Script | What it does |
+|---|---|
+| `tools/sifaka_geometry.py` | Anatomy, skeleton, fur direction and length, markings |
+| `tools/sifaka_textures.py` | Colours, fur strands, fur-card atlas, eye |
+| `tools/build_sifaka.py` | Runs in stages: `region:body`, `region:head`, `region:hand`, `region:foot`, `assemble`, `bake`, `cards`, `rig` |
+| `tools/sifaka_pose.py`, `tools/render_sifaka.py` | Test poses and renders |
+| `tools/verify_sifaka.py`, `tools/package_sifaka_unreal.py` | File checks and the zip |
+
 ## Crab (rigged enemy)
 
 **Download for Unreal:** [`dist/Crab_Unreal.zip`](dist/Crab_Unreal.zip) has the skeletal mesh with three lower levels

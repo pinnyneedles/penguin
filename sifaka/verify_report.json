@@ -1,0 +1,77 @@
+{
+ "ok": true,
+ "failures": [],
+ "files": {
+  "SK_Sifaka": {
+   "bones": 115,
+   "triangles": 82304,
+   "vertices": 92950,
+   "height_cm": 66.9,
+   "max_influences": 4,
+   "rest_error_cm": 2e-05,
+   "materials": [
+    "M_Sifaka_Body",
+    "M_Sifaka_Fur",
+    "M_Sifaka_Eye"
+   ]
+  },
+  "SK_Sifaka_LOD1": {
+   "bones": 115,
+   "triangles": 40171,
+   "vertices": 44998,
+   "height_cm": 67.0,
+   "max_influences": 4,
+   "rest_error_cm": 2e-05,
+   "materials": [
+    "M_Sifaka_Body",
+    "M_Sifaka_Fur",
+    "M_Sifaka_Eye"
+   ]
+  },
+  "SK_Sifaka_LOD2": {
+   "bones": 115,
+   "triangles": 15779,
+   "vertices": 16775,
+   "height_cm": 67.3,
+   "max_influences": 4,
+   "rest_error_cm": 2e-05,
+   "materials": [
+    "M_Sifaka_Body",
+    "M_Sifaka_Fur",
+    "M_Sifaka_Eye"
+   ]
+  },
+  "SK_Sifaka_LOD3": {
+   "bones": 115,
+   "triangles": 3274,
+   "vertices": 1733,
+   "height_cm": 66.4,
+   "max_influences": 4,
+   "rest_error_cm": 2e-05,
+   "materials": [
+    "M_Sifaka_Body",
+    "M_Sifaka_Eye"
+   ]
+  },
+  "T_Sifaka_Body_BaseColor": [
+   4096,
+   4096
+  ],
+  "T_Sifaka_Body_Normal": [
+   2048,
+   2048
+  ],
+  "T_Sifaka_Body_ORM": [
+   2048,
+   2048
+  ],
+  "T_Sifaka_Fur_BaseColor": [
+   2048,
+   2048
+  ],
+  "T_Sifaka_Eye_BaseColor": [
+   1024,
+   1024
+  ]
+ }
+}
